@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from '../api/secureStorage';
+import { clearCache } from '../offline/cache';
 
 export interface AuthUser {
   id: string;
@@ -62,7 +63,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           } catch { return true; }
         })() : true;
 
-        if (token && !isExpired && userRaw && tenantRaw) {
+        // An hour-old sign-in is renewed on the next request. Until then (and while offline) keep the person in,
+        // as long as the longer renewal sign-in is itself still good; the server still checks every request.
+        const renewable = await (async () => {
+          const refresh = await SecureStore.getItemAsync('erp_refresh_token');
+          if (!refresh) return false;
+          try { return JSON.parse(atob(refresh.split('.')[1])).exp > Math.floor(Date.now() / 1000); }
+          catch { return true; }
+        })();
+
+        if (token && (!isExpired || renewable) && userRaw && tenantRaw) {
           setState({
             token,
             user: JSON.parse(userRaw),
@@ -93,6 +103,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    await clearCache(); // saved screens go; sales still waiting to be sent stay for this person's next sign-in
     await SecureStore.deleteItemAsync('erp_token');
     await SecureStore.deleteItemAsync('erp_refresh_token');
     await AsyncStorage.multiRemove(['erp_user', 'erp_tenant', 'erp_employee_id']);
@@ -103,6 +114,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const enterClient = async (token: string, user: AuthUser, tenant: AuthTenant, refreshToken: string | undefined, firmName: string) => {
+    await clearCache();
     // the firm's own sign-in is kept aside (once) so the way back is never lost
     const already = await AsyncStorage.getItem('erp_firm_backup');
     if (!already) {
@@ -123,6 +135,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const leaveClient = async () => {
+    await clearCache(); // a client company's figures are not left on the firm person's phone
     const raw = await AsyncStorage.getItem('erp_firm_backup');
     if (!raw) { await signOut(); return; }
     const b = JSON.parse(raw);

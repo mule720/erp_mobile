@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../store/AuthContext';
 import { gql } from '../api/graphql';
+import { pendingSales, sync } from '../offline/outbox';
 import { COLORS, FONT, RADIUS } from '../theme';
 
 const fmt = (n: any) => `K${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
@@ -13,7 +14,7 @@ const fmt = (n: any) => `K${Number(n ?? 0).toLocaleString(undefined, { maximumFr
  * see which till is open and since when, and close it by counting the cash against what the system expects. Cash sales attach to the open till.
  */
 export default function PosShiftBar() {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
   const insets = useSafeAreaInsets();
   const t = tenant?.id;
   const [shift, setShift] = useState<any>(null);
@@ -34,6 +35,17 @@ export default function PosShiftBar() {
   useEffect(() => { load(); }, [load]);
 
   const openClose = async () => {
+    // Cash taken for sales the server has not seen would make the count look wrong: send them first.
+    if (t && user?.id) {
+      const owner = { tenantId: t, userId: user.id };
+      await sync(owner).catch(() => undefined);
+      const left = (await pendingSales(owner).catch(() => [])).length;
+      if (left) {
+        const message = `${left} sale${left > 1 ? 's are' : ' is'} still on this phone. Connect and send ${left > 1 ? 'them' : 'it'} before closing the till.`;
+        if (Platform.OS === 'web') window.alert(message); else Alert.alert('Sales not yet sent', message);
+        return;
+      }
+    }
     setCounted(''); setNotes(''); setSummary(null); setDialog('close');
     try { setSummary((await gql<any>(`query($id:UUID!){ posShiftSummary(shiftId:$id) }`, { id: shift.id }))?.posShiftSummary || null); } catch { /* the count can still be entered */ }
   };

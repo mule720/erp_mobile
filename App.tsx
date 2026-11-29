@@ -17,6 +17,7 @@ import { RoleProvider } from './src/store/RoleContext';
 import { ThemeProvider, useThemeMode } from './src/store/ThemeContext';
 import { ConfirmProvider } from './src/store/ConfirmContext';
 import AppNavigator from './src/navigation/AppNavigator';
+import OfflineBar from './src/offline/OfflineBar';
 import { COLORS } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -60,7 +61,10 @@ export default function App() {
           <SessionBoundary>
             <RoleProvider>
               <ConfirmProvider>
-                <AppNavigator />
+                <OfflineBar />
+                <View style={{ flex: 1 }}>
+                  <AppNavigator />
+                </View>
                 <ThemedStatusBar />
               </ConfirmProvider>
             </RoleProvider>

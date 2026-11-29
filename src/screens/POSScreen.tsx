@@ -12,6 +12,8 @@ import { useRole } from '../store/RoleContext';
 import { matchCode, suggest } from '../lib/productCode';
 import { productByCode, setProductBarcode } from '../api/aiApi';
 import { getCompanyProfile, companyLines, CompanyProfile } from '../api/company';
+import { netState, subscribeNet } from '../offline/net';
+import { addSale, newId, pendingSales, removeSale, sendNow, soldNotSent, subscribeOutbox, PendingSale } from '../offline/outbox';
 
 const NAVY = '#2563EB';
 const GOLD = '#0EA5E9';
@@ -23,8 +25,11 @@ interface Product { id: string; name: string; sku: string; barcode?: string; uni
 interface CartItem { product: Product; qty: number; price: number; }
 
 export default function POSScreen() {
-  const { tenant } = useAuth();
+  const { tenant, user } = useAuth();
   const tenantId = tenant?.id || '';
+  const userId = user?.id || '';
+  const [vatRate, setVatRate] = useState(0.16);   // the business's own rate, saved on the phone for offline use
+  const [unsent, setUnsent] = useState<PendingSale[]>([]);
   const role = useRole();
   // the company's logo, name, address, contact and TPIN at the top of the receipt, as on the web
   const [company, setCompany] = useState<CompanyProfile | null>(null);
@@ -73,10 +78,38 @@ export default function POSScreen() {
 
   useEffect(() => { load(); }, [load]);
 
+  useEffect(() => {
+    if (!tenantId) return;
+    gql<any>(`query($t:UUID!){ posSettings(tenantId:$t) }`, { t: tenantId })
+      .then(d => { const r = Number(d?.posSettings?.vatRate); if (Number.isFinite(r) && r >= 0 && r < 1) setVatRate(r); })
+      .catch(() => {});   // an older server, or offline with nothing saved yet: the standard rate
+  }, [tenantId]);
+
+  useEffect(() => {
+    if (!tenantId || !userId) return;
+    // how many were waiting when we last looked, so that one leaving the list (sent) refreshes the stock figures
+    let count = 0;
+    pendingSales({ tenantId, userId }).then(list => { count = Math.max(count, list.length); setUnsent(list); }).catch(() => {});
+    return subscribeOutbox(() => {
+      pendingSales({ tenantId, userId }).then(list => {
+        setUnsent(list);
+        if (count > list.length && netState().online) load();   // sales went through: fetch the new stock figures
+        count = list.length;
+      }).catch(() => {});
+    });
+  }, [tenantId, userId, load]);
+
+  // back online: fresh prices and stock
+  useEffect(() => { let was = netState().online; return subscribeNet(n => { if (n.online && !was) load(); was = n.online; }); }, [load]);
+
+  // what is left once the sales still on this phone are counted
+  const reserved = soldNotSent(unsent);
+  const left = (p: Product) => (p.stockLevel === null ? null : p.stockLevel - (reserved[p.id] || 0));
+
   const categories = ['All', ...Array.from(new Set(products.map(p => p.category).filter(Boolean)))];
 
   useEffect(() => {
-    let list = products.filter(p => p.stockLevel === null || p.stockLevel > 0);      // used-up items are not offered, as on the web
+    let list = products.filter(p => p.stockLevel === null || (left(p) as number) > 0);      // used-up items are not offered, as on the web
     if (activeCategory !== 'All') list = list.filter(p => p.category === activeCategory);
     if (search) {
       const q = search.toLowerCase();
@@ -84,7 +117,7 @@ export default function POSScreen() {
         p.name?.toLowerCase().includes(q) || p.sku?.toLowerCase().includes(q) || p.barcode?.toLowerCase().includes(q));
     }
     setFiltered(list);
-  }, [search, activeCategory, products]);
+  }, [search, activeCategory, products, unsent]);
 
   const addToCart = (product: Product) => {
     setCart(c => {
@@ -135,10 +168,34 @@ export default function POSScreen() {
   };
 
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
-  const tax = subtotal * 0.16;
-  const total = subtotal + tax;
+  const tax = Math.round((subtotal * vatRate + Number.EPSILON) * 100) / 100;
+  const total = Math.round((subtotal + tax + Number.EPSILON) * 100) / 100;
   const cartCount = cart.reduce((sum, i) => sum + i.qty, 0);
   const change = payMethod === 'cash' && cashReceived ? parseFloat(cashReceived) - total : 0;
+
+  // Cash, online or off: kept on the phone first, then sent. The server records it once, all or nothing.
+  const sellForCash = async () => {
+    const owner = { tenantId, userId };
+    const sale: PendingSale = {
+      clientId: newId(), soldAt: new Date().toISOString(), status: 'waiting', total: total.toFixed(2),
+      lines: cart.map(i => ({ productId: i.product.id, description: i.product.name, quantity: i.qty, unitPrice: i.price, taxRate: vatRate })),
+    };
+    await addSale(owner, sale);
+    const receipt = { items: [...cart], subtotal, tax, total, method: 'cash', change };
+    const done = () => { setCart([]); setShowPayment(false); setCashReceived(''); setReference(''); };
+    // known to be offline: do not keep the customer waiting for a request that cannot get through
+    const result = netState().online ? await sendNow(owner, sale.clientId) : { state: 'waiting' as const };
+    if (result.state === 'attention') {
+      // Refused while the customer is still here: nothing was recorded, so fix it now.
+      await removeSale(owner, sale.clientId);
+      Alert.alert('Sale not recorded', result.error || 'The server refused this sale.');
+      return;
+    }
+    setLastReceipt(result.state === 'sent'
+      ? { ...receipt, receiptNumber: ('invoiceNumber' in result && result.invoiceNumber) || 'Cash sale' }
+      : { ...receipt, receiptNumber: `Phone ref ${sale.clientId.slice(0, 8).toUpperCase()}`, notSent: true });
+    done();
+  };
 
   const processPayment = async () => {
     if (cart.length === 0) { Alert.alert('Empty Cart', 'Add items before processing payment'); return; }
@@ -146,6 +203,17 @@ export default function POSScreen() {
       Alert.alert('Insufficient', 'Cash received is less than total'); return;
     }
     setProcessing(true);
+    if (payMethod === 'cash') {
+      try { await sellForCash(); }
+      catch (e: any) { Alert.alert('The sale was not saved', e?.message); }
+      finally { setProcessing(false); }
+      return;
+    }
+    if (!netState().online) {
+      setProcessing(false);
+      Alert.alert("You're offline", 'Card and mobile money need internet. Take cash, or wait for the connection.');
+      return;
+    }
     try {
       const today = new Date().toISOString().slice(0, 10);
       // productId is what makes posting the sale take the item (or a made item's ingredients and extras) out of stock and book the cost
@@ -154,7 +222,7 @@ export default function POSScreen() {
         description: i.product.name,
         quantity: i.qty,
         unitPrice: i.price,
-        taxRate: 0.16,
+        taxRate: vatRate,
       })));
       // 1. Create invoice
       const inv = await gql<any>(
@@ -189,8 +257,9 @@ export default function POSScreen() {
         <View style={s.receiptCard}>
           <View style={s.receiptHeader}>
             <Text style={s.receiptTick}>✓</Text>
-            <Text style={s.receiptTitle}>Payment Successful</Text>
+            <Text style={s.receiptTitle}>{lastReceipt.notSent ? 'Saved on this phone' : 'Payment Successful'}</Text>
             <Text style={s.receiptNum}>{lastReceipt.receiptNumber}</Text>
+            {lastReceipt.notSent && <Text style={s.receiptNum}>Not yet in your books. It will be sent when the connection returns.</Text>}
           </View>
           <View style={s.receiptBody}>
             {company && (company.name || company.logo) && (
@@ -208,7 +277,7 @@ export default function POSScreen() {
             ))}
             <View style={s.divider} />
             <View style={s.receiptRow}><Text style={s.receiptLabel}>Subtotal</Text><Text style={s.receiptAmt}>{fmt(lastReceipt.subtotal)}</Text></View>
-            <View style={s.receiptRow}><Text style={s.receiptLabel}>VAT (16%)</Text><Text style={s.receiptAmt}>{fmt(lastReceipt.tax)}</Text></View>
+            <View style={s.receiptRow}><Text style={s.receiptLabel}>VAT ({+(vatRate * 100).toFixed(2)}%)</Text><Text style={s.receiptAmt}>{fmt(lastReceipt.tax)}</Text></View>
             <View style={[s.receiptRow, { marginTop: 4 }]}><Text style={s.receiptTotal}>TOTAL</Text><Text style={s.receiptTotal}>{fmt(lastReceipt.total)}</Text></View>
             {lastReceipt.method === 'cash' && lastReceipt.change > 0 && (
               <View style={s.receiptRow}><Text style={[s.receiptLabel, { color: GREEN }]}>Change</Text><Text style={[s.receiptAmt, { color: GREEN }]}>{fmt(lastReceipt.change)}</Text></View>
@@ -265,7 +334,8 @@ export default function POSScreen() {
           <Text style={s.empty}>No products found</Text>
         ) : filtered.map(p => {
           const inCart = cart.find(i => i.product.id === p.id);
-          const outOfStock = p.stockLevel !== null && p.stockLevel <= 0;
+          const remaining = left(p);
+          const outOfStock = remaining !== null && remaining <= 0;
           return (
             <TouchableOpacity
               key={p.id}
@@ -279,8 +349,8 @@ export default function POSScreen() {
               <Text style={s.productName} numberOfLines={2}>{p.name}</Text>
               <Text style={s.productPrice}>{fmt(p.unitPrice)}</Text>
               {p.stockLevel != null && (
-                <Text style={[s.productStock, p.stockLevel <= 5 && { color: '#DC2626' }]}>
-                  {outOfStock ? 'Out of stock' : p.kind === 'made' ? `Can make: ${p.stockLevel}` : `Stock: ${p.stockLevel}`}
+                <Text style={[s.productStock, (remaining as number) <= 5 && { color: '#DC2626' }]}>
+                  {outOfStock ? 'Out of stock' : p.kind === 'made' ? `Can make: ${remaining}` : `Stock: ${remaining}`}
                 </Text>
               )}
               {inCart && (
@@ -317,7 +387,7 @@ export default function POSScreen() {
           {cart.length > 0 && (
             <View style={s.summaryCard}>
               <View style={s.summaryRow}><Text style={s.summaryLabel}>Subtotal</Text><Text style={s.summaryAmt}>{fmt(subtotal)}</Text></View>
-              <View style={s.summaryRow}><Text style={s.summaryLabel}>VAT (16%)</Text><Text style={s.summaryAmt}>{fmt(tax)}</Text></View>
+              <View style={s.summaryRow}><Text style={s.summaryLabel}>VAT ({+(vatRate * 100).toFixed(2)}%)</Text><Text style={s.summaryAmt}>{fmt(tax)}</Text></View>
               <View style={[s.summaryRow, s.totalRow]}><Text style={s.totalLabel}>Total</Text><Text style={s.totalAmt}>{fmt(total)}</Text></View>
             </View>
           )}
