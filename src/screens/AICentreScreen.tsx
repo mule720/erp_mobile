@@ -1,3 +1,4 @@
+import { useRole } from '../store/RoleContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, ActivityIndicator, StyleSheet, Modal, Linking, RefreshControl, Platform, Alert,
@@ -32,6 +33,7 @@ const notify = (title: string, msg?: string) => (Platform.OS === 'web' ? window.
 /** Every AI feature that makes sense on a phone, in one place: the summary, what needs attention, who to chase, what to order. */
 export default function AICentreScreen({ onNavigate }: { onNavigate?: (key: string) => void }) {
   const { tenant } = useAuth();
+  const { canOpen } = useRole();
   const t = tenant?.id ?? '';
   const [period, setPeriod] = useState<string>('this_month');
   const [summary, setSummary] = useState<ExecSummary | null>(null);
@@ -98,7 +100,7 @@ export default function AICentreScreen({ onNavigate }: { onNavigate?: (key: stri
 
       {/* shortcuts */}
       <View style={s.shortcuts}>
-        {([['scan-outline', 'Capture a document', 'capture'], ['sparkles-outline', 'Ask NetOn AI', 'ai_assistant'], ['construct-outline', 'Production planner', 'manufacturing']] as const).map(([icon, label, key]) => (
+        {([['scan-outline', 'Capture a document', 'capture'], ['sparkles-outline', 'Ask NetOn AI', 'ai_assistant'], ['construct-outline', 'Production planner', 'manufacturing']] as const).filter(([, , k]) => canOpen(k)).map(([icon, label, key]) => (
           <TouchableOpacity key={key} style={s.shortcut} onPress={() => onNavigate?.(key)} activeOpacity={0.8}>
             <Ionicons name={icon} size={20} color={COLORS.navy} /><Text style={s.shortcutTxt}>{label}</Text>
           </TouchableOpacity>

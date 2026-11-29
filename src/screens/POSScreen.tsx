@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  TextInput, Alert, ActivityIndicator, Modal, Platform, Image,
+  TextInput, Alert, ActivityIndicator, Modal, Platform, Image, Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { gql } from '../api/graphql';
@@ -9,6 +9,10 @@ import { useAuth } from '../store/AuthContext';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import PosShiftBar from '../components/PosShiftBar';
 import { useRole } from '../store/RoleContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import ProductPhoto, { PhotoInfo } from '../components/ProductPhoto';
+import QtyStepper from '../components/QtyStepper';
+import { EMPTY_PRICE_BOOK, PriceBook, tiersFor, unitPriceFor } from '../lib/pricing';
 import { matchCode, suggest } from '../lib/productCode';
 import { productByCode, setProductBarcode } from '../api/aiApi';
 import { getCompanyProfile, companyLines, CompanyProfile } from '../api/company';
@@ -19,9 +23,17 @@ const NAVY = '#2563EB';
 const GOLD = '#0EA5E9';
 const GREEN = '#16A34A';
 
+// the same ways to pay as the website's till
+const PAYMENT_METHODS = [
+  { value: 'cash', label: 'Cash' }, { value: 'card', label: 'Card' }, { value: 'card_tap', label: 'Tap to Pay' },
+  { value: 'mobile_money', label: 'Mobile Money' }, { value: 'credit', label: 'Credit' }, { value: 'bank_transfer', label: 'Bank Transfer' },
+];
+const NEEDS_REF = ['card', 'mobile_money', 'bank_transfer'];
+const methodName = (v: string) => PAYMENT_METHODS.find(m => m.value === v)?.label || v;
+
 const fmt = (n: any) => new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW', maximumFractionDigits: 2 }).format(Number(n ?? 0));
 
-interface Product { id: string; name: string; sku: string; barcode?: string; unitPrice: number; stockLevel: number | null; category: string; kind?: string; unitCost?: number; }
+interface Product extends PhotoInfo { id: string; name: string; sku: string; barcode?: string; unitPrice: number; stockLevel: number | null; category: string; kind?: string; unitCost?: number; }
 interface CartItem { product: Product; qty: number; price: number; }
 
 export default function POSScreen() {
@@ -31,6 +43,7 @@ export default function POSScreen() {
   const [vatRate, setVatRate] = useState(0.16);   // the business's own rate, saved on the phone for offline use
   const [unsent, setUnsent] = useState<PendingSale[]>([]);
   const role = useRole();
+  const insets = useSafeAreaInsets();
   // the company's logo, name, address, contact and TPIN at the top of the receipt, as on the web
   const [company, setCompany] = useState<CompanyProfile | null>(null);
   useEffect(() => { getCompanyProfile(tenantId).then(setCompany); }, [tenantId]);
@@ -38,7 +51,17 @@ export default function POSScreen() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filtered, setFiltered] = useState<Product[]>([]);
   const [search, setSearch] = useState('');
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [rawCart, setCart] = useState<CartItem[]>([]);
+  // bulk and customer-type prices: each line is priced from its quantity and the customer type
+  const [book, setBook] = useState<PriceBook>(EMPTY_PRICE_BOOK);
+  const [priceGroupId, setPriceGroupId] = useState('');
+  const cart = rawCart.map(i => ({ ...i, price: unitPriceFor(book, i.product.id, i.product.unitPrice, i.qty, priceGroupId || null) }));
+  const [isB2B, setIsB2B] = useState(false);
+  const [buyerTpin, setBuyerTpin] = useState('');
+  const [buyerName, setBuyerName] = useState('');
+  const [notes, setNotes] = useState('');
+  const [zraActive, setZraActive] = useState(false);
+  const [tapReady, setTapReady] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [showCart, setShowCart] = useState(false);
   const [showPayment, setShowPayment] = useState(false);
@@ -73,10 +96,33 @@ export default function POSScreen() {
           }));
       }
       setProducts(prods); setFiltered(prods.filter(p => p.stockLevel === null || p.stockLevel > 0));
+      // which products have a picture; the till is already usable while this is fetched
+      gql<any>(`{ supplyChainProducts(limit: 500) }`).then(d => {
+        const photos = new Map<string, any>((d?.supplyChainProducts || []).map((r: any) => [r.id, r]));
+        setProducts(ps => ps.map(p => {
+          const r = photos.get(p.id);
+          return r ? { ...p, hasPhoto: !!r.hasPhoto, imageUrl: r.imageUrl || undefined } : p;
+        }));
+      }).catch(() => {});   // no pictures is not a reason to stop selling
     } catch {} finally { setLoading(false); }
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (!tenantId) return;
+    gql<any>(`query($t:UUID!){ priceBook(tenantId:$t) }`, { t: tenantId })
+      .then(d => { const b = d?.priceBook; if (b) setBook({ groups: b.groups || [], tiers: b.tiers || [], customerGroups: b.customerGroups || {} }); })
+      .catch(() => {});   // standard prices
+    gql<any>(`query($tenantId:UUID!){ zraConfig(tenantId:$tenantId){ isActive } }`, { tenantId })
+      .then(d => setZraActive(!!d?.zraConfig?.isActive)).catch(() => {});
+    gql<any>(`query($tenantId:UUID!){ integrationConfigs(tenantId:$tenantId){ targetSystem isEnabled syncConfig } }`, { tenantId })
+      .then(d => {
+        const c = (d?.integrationConfigs || []).find((x: any) => x.targetSystem === 'payment');
+        const sync = typeof c?.syncConfig === 'string' ? JSON.parse(c.syncConfig) : c?.syncConfig;
+        setTapReady(!!(c?.isEnabled && sync?.default_terminal_id));
+      }).catch(() => setTapReady(null));   // not allowed to see the setup: say nothing
+  }, [tenantId]);
 
   useEffect(() => {
     if (!tenantId) return;
@@ -119,11 +165,17 @@ export default function POSScreen() {
     setFiltered(list);
   }, [search, activeCategory, products, unsent]);
 
+  // never more than there is to sell (services have no limit)
+  const capped = (product: Product, qty: number) => {
+    const most = left(product);
+    return most === null ? qty : Math.min(qty, Math.max(0, most));
+  };
+
   const addToCart = (product: Product) => {
     setCart(c => {
       const existing = c.find(i => i.product.id === product.id);
-      if (existing) return c.map(i => i.product.id === product.id ? { ...i, qty: i.qty + 1 } : i);
-      return [...c, { product, qty: 1, price: product.unitPrice }];
+      if (existing) return c.map(i => i.product.id === product.id ? { ...i, qty: capped(product, i.qty + 1) } : i);
+      return capped(product, 1) > 0 ? [...c, { product, qty: 1, price: product.unitPrice }] : c;
     });
   };
 
@@ -164,7 +216,12 @@ export default function POSScreen() {
   const removeFromCart = (productId: string) => setCart(c => c.filter(i => i.product.id !== productId));
   const updateQty = (productId: string, qty: number) => {
     if (qty <= 0) { removeFromCart(productId); return; }
-    setCart(c => c.map(i => i.product.id === productId ? { ...i, qty } : i));
+    setCart(c => c.map(i => i.product.id === productId ? { ...i, qty: capped(i.product, qty) } : i));
+  };
+
+  const clearSale = () => {
+    setCart([]); setShowPayment(false); setCashReceived(''); setReference(''); setNotes('');
+    setPriceGroupId(''); setIsB2B(false); setBuyerTpin(''); setBuyerName(''); setPayMethod('cash');
   };
 
   const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
@@ -182,7 +239,6 @@ export default function POSScreen() {
     };
     await addSale(owner, sale);
     const receipt = { items: [...cart], subtotal, tax, total, method: 'cash', change };
-    const done = () => { setCart([]); setShowPayment(false); setCashReceived(''); setReference(''); };
     // known to be offline: do not keep the customer waiting for a request that cannot get through
     const result = netState().online ? await sendNow(owner, sale.clientId) : { state: 'waiting' as const };
     if (result.state === 'attention') {
@@ -194,7 +250,7 @@ export default function POSScreen() {
     setLastReceipt(result.state === 'sent'
       ? { ...receipt, receiptNumber: ('invoiceNumber' in result && result.invoiceNumber) || 'Cash sale' }
       : { ...receipt, receiptNumber: `Phone ref ${sale.clientId.slice(0, 8).toUpperCase()}`, notSent: true });
-    done();
+    clearSale();
   };
 
   const processPayment = async () => {
@@ -202,8 +258,12 @@ export default function POSScreen() {
     if (payMethod === 'cash' && parseFloat(cashReceived || '0') < total) {
       Alert.alert('Insufficient', 'Cash received is less than total'); return;
     }
+    const customerName = isB2B ? buyerName.trim() : '';
+    if (isB2B && !customerName) { Alert.alert('Company name needed', 'Type the company name for a B2B invoice.'); return; }
     setProcessing(true);
-    if (payMethod === 'cash') {
+    // A plain cash sale to a walk-in customer can be made with or without internet. Anything more needs the server now.
+    const plainCash = payMethod === 'cash' && !isB2B && !notes.trim();
+    if (plainCash && !(zraActive && netState().online)) {
       try { await sellForCash(); }
       catch (e: any) { Alert.alert('The sale was not saved', e?.message); }
       finally { setProcessing(false); }
@@ -211,7 +271,7 @@ export default function POSScreen() {
     }
     if (!netState().online) {
       setProcessing(false);
-      Alert.alert("You're offline", 'Card and mobile money need internet. Take cash, or wait for the connection.');
+      Alert.alert("You're offline", 'Offline, the till takes cash from a walk-in customer without notes. For anything else, wait for the connection.');
       return;
     }
     try {
@@ -224,10 +284,11 @@ export default function POSScreen() {
         unitPrice: i.price,
         taxRate: vatRate,
       })));
+      const note = [notes.trim() || 'POS sale', isB2B && buyerTpin.trim() ? `Buyer TPIN ${buyerTpin.trim()}` : ''].filter(Boolean).join(' - ');
       // 1. Create invoice
       const inv = await gql<any>(
-        `mutation($t:UUID!,$input:SalesInvoiceInput!){createSalesInvoice(tenantId:$t,input:$input){ok error invoice{id invoiceNumber}}}`,
-        { t: tenantId, input: { customerName: 'Walk-in Customer', invoiceDate: today, dueDate: today, currency: 'ZMW', lines } }
+        `mutation($t:UUID!,$input:SalesInvoiceInput!){createSalesInvoice(tenantId:$t,input:$input){ok error invoice{id invoiceNumber totalAmount}}}`,
+        { t: tenantId, input: { customerName: customerName || 'Walk-in Customer', invoiceDate: today, dueDate: today, currency: 'ZMW', notes: note, lines } }
       );
       const invoiceResult = inv?.createSalesInvoice;
       if (!invoiceResult?.ok) throw new Error(invoiceResult?.error || 'Failed to create invoice');
@@ -235,16 +296,40 @@ export default function POSScreen() {
       const invoiceNumber = invoiceResult.invoice?.invoiceNumber || 'POS-SALE';
       // 2. Post invoice
       // The sale must be posted (revenue, VAT, stock and cost of sales) BEFORE the money is recorded; if posting fails, stop here
-      const posted = await gql<any>(`mutation($id:UUID!,$m:String!){postSalesInvoice(invoiceId:$id,paymentMode:$m){ok error}}`, { id: invoiceId, m: payMethod });
+      const posted = await gql<any>(`mutation($id:UUID!,$m:String!){postSalesInvoice(invoiceId:$id,paymentMode:$m){ok error approvalPending}}`, { id: invoiceId, m: payMethod });
+      if (posted?.postSalesInvoice?.approvalPending) {
+        Alert.alert('Sale pending approval', 'The sale has been submitted and is waiting for approval.');
+        clearSale();
+        return;
+      }
       if (!posted?.postSalesInvoice?.ok) throw new Error(posted?.postSalesInvoice?.error || 'The sale could not be posted. Nothing was charged.');
-      // 3. Record payment
+      const base = { receiptNumber: invoiceNumber, items: [...cart], subtotal, tax, total, method: payMethod, change, customer: customerName };
+      // 3. Record payment. A sale on credit has none yet: the customer owes the invoice.
+      if (payMethod === 'credit') { setLastReceipt({ ...base, waiting: 'credit' }); clearSale(); load(); return; }
       const paid = await gql<any>(
-        `mutation($id:UUID!,$a:Decimal!,$m:String!,$r:String){recordCashSaleReceipt(invoiceId:$id,amount:$a,paymentMethod:$m,reference:$r){ok error}}`,
-        { id: invoiceId, a: total.toFixed(2), m: payMethod, r: reference || undefined }
+        `mutation($id:UUID!,$a:Decimal!,$m:String!,$r:String,$n:String){recordCashSaleReceipt(invoiceId:$id,amount:$a,paymentMethod:$m,reference:$r,notes:$n){ok error checkoutUrl tapSessionId receipt{id receiptNumber}}}`,
+        { id: invoiceId, a: Number(invoiceResult.invoice?.totalAmount ?? total).toFixed(2), m: payMethod, r: reference || undefined, n: note }
       );
-      if (!paid?.recordCashSaleReceipt?.ok) throw new Error(paid?.recordCashSaleReceipt?.error || 'The payment could not be recorded.');
-      setLastReceipt({ receiptNumber: invoiceNumber, items: [...cart], subtotal, tax, total, method: payMethod, change });
-      setCart([]); setShowPayment(false); setCashReceived(''); setReference('');
+      const result = paid?.recordCashSaleReceipt;
+      if (!result?.ok) throw new Error(result?.error || 'The payment could not be recorded.');
+      // card, mobile money, bank transfer and tap are only requested at this point: the customer has not paid yet
+      const waiting = result.tapSessionId ? 'tap' : payMethod !== 'cash' ? 'payment' : undefined;
+      let zra: string | undefined;
+      if (zraActive && result.receipt?.id && !result.tapSessionId) {
+        try {
+          const items = cart.map(i => JSON.stringify({
+            itemCd: i.product.sku, itemClsCd: '5020230602', itemNm: i.product.name, barcode: i.product.barcode || i.product.sku,
+            qty: i.qty, unitPriceIncl: i.price, vatCatCd: 'A',
+          }));
+          const z = await gql<any>(`mutation($receiptId:UUID!,$items:[String!]!){submitSaleToZra(receiptId:$receiptId,items:$items){ok error rcptNo}}`,
+            { receiptId: result.receipt.id, items });
+          if (z?.submitSaleToZra?.ok) zra = `Submitted to ZRA Smart Invoice ${z.submitSaleToZra.rcptNo || ''}`;
+          else Alert.alert('ZRA submission failed', z?.submitSaleToZra?.error || 'Could not submit to ZRA Smart Invoice.');
+        } catch (e: any) { Alert.alert('ZRA submission failed', e?.message); }
+      }
+      setLastReceipt({ ...base, receiptNumber: result.receipt?.receiptNumber || invoiceNumber, waiting, checkoutUrl: result.checkoutUrl || undefined, zra });
+      clearSale();
+      load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setProcessing(false); }
   };
 
@@ -253,13 +338,16 @@ export default function POSScreen() {
   // Receipt screen
   if (lastReceipt) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
+      <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
         <View style={s.receiptCard}>
-          <View style={s.receiptHeader}>
-            <Text style={s.receiptTick}>✓</Text>
-            <Text style={s.receiptTitle}>{lastReceipt.notSent ? 'Saved on this phone' : 'Payment Successful'}</Text>
+          <View style={[s.receiptHeader, lastReceipt.waiting && { backgroundColor: '#B45309' }]}>
+            <Text style={s.receiptTick}>{lastReceipt.waiting ? '…' : '✓'}</Text>
+            <Text style={s.receiptTitle}>{lastReceipt.notSent ? 'Saved on this phone' : lastReceipt.waiting === 'credit' ? 'Sold on credit: not paid yet'
+              : lastReceipt.waiting === 'tap' ? 'Waiting for the tap' : lastReceipt.waiting ? 'Waiting for payment' : 'Payment Successful'}</Text>
             <Text style={s.receiptNum}>{lastReceipt.receiptNumber}</Text>
             {lastReceipt.notSent && <Text style={s.receiptNum}>Not yet in your books. It will be sent when the connection returns.</Text>}
+            {(lastReceipt.waiting === 'payment' || lastReceipt.waiting === 'tap') && <Text style={[s.receiptNum, { textAlign: 'center' }]}>Check the payment has arrived before you hand over the goods.</Text>}
+            {!!lastReceipt.zra && <Text style={s.receiptNum}>{lastReceipt.zra}</Text>}
           </View>
           <View style={s.receiptBody}>
             {company && (company.name || company.logo) && (
@@ -271,7 +359,10 @@ export default function POSScreen() {
             )}
             {lastReceipt.items.map((item: CartItem) => (
               <View key={item.product.id} style={s.receiptRow}>
-                <Text style={s.receiptItem}>{item.product.name} × {item.qty}</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.receiptItem}>{item.product.name}</Text>
+                  <Text style={s.receiptLabel}>{item.qty} × {fmt(item.price)}</Text>
+                </View>
                 <Text style={s.receiptAmt}>{fmt(item.price * item.qty)}</Text>
               </View>
             ))}
@@ -279,15 +370,22 @@ export default function POSScreen() {
             <View style={s.receiptRow}><Text style={s.receiptLabel}>Subtotal</Text><Text style={s.receiptAmt}>{fmt(lastReceipt.subtotal)}</Text></View>
             <View style={s.receiptRow}><Text style={s.receiptLabel}>VAT ({+(vatRate * 100).toFixed(2)}%)</Text><Text style={s.receiptAmt}>{fmt(lastReceipt.tax)}</Text></View>
             <View style={[s.receiptRow, { marginTop: 4 }]}><Text style={s.receiptTotal}>TOTAL</Text><Text style={s.receiptTotal}>{fmt(lastReceipt.total)}</Text></View>
+            <View style={s.receiptRow}><Text style={s.receiptLabel}>Payment</Text><Text style={s.receiptAmt}>{methodName(lastReceipt.method)}</Text></View>
+            {!!lastReceipt.customer && <View style={s.receiptRow}><Text style={s.receiptLabel}>Customer</Text><Text style={s.receiptAmt}>{lastReceipt.customer}</Text></View>}
             {lastReceipt.method === 'cash' && lastReceipt.change > 0 && (
               <View style={s.receiptRow}><Text style={[s.receiptLabel, { color: GREEN }]}>Change</Text><Text style={[s.receiptAmt, { color: GREEN }]}>{fmt(lastReceipt.change)}</Text></View>
             )}
           </View>
         </View>
+        {!!lastReceipt.checkoutUrl && (
+          <TouchableOpacity style={[s.newSaleBtn, { marginBottom: 0, backgroundColor: GREEN }]} onPress={() => Linking.openURL(lastReceipt.checkoutUrl)}>
+            <Text style={s.newSaleTxt}>Open payment page</Text>
+          </TouchableOpacity>
+        )}
         <TouchableOpacity style={s.newSaleBtn} onPress={() => setLastReceipt(null)}>
           <Text style={s.newSaleTxt}>New Sale</Text>
         </TouchableOpacity>
-      </View>
+      </ScrollView>
     );
   }
 
@@ -300,7 +398,7 @@ export default function POSScreen() {
           style={s.searchInput}
           value={search}
           onChangeText={setSearch}
-          placeholder="Search products…"
+          placeholder="Search by name, SKU or barcode…"
           placeholderTextColor="#94A3B8"
         />
         {/* expo-camera has no barcode-scanning support on web - hide the
@@ -309,12 +407,6 @@ export default function POSScreen() {
         {Platform.OS !== 'web' && (
           <TouchableOpacity style={s.scanBtn} onPress={() => setShowScanner(true)}>
             <Ionicons name="scan-outline" size={20} color="#fff" />
-          </TouchableOpacity>
-        )}
-        {cart.length > 0 && (
-          <TouchableOpacity style={s.cartBtn} onPress={() => setShowCart(true)}>
-            <Text style={s.cartBtnTxt}>Cart ({cartCount})</Text>
-            <Text style={s.cartBtnAmt}>{fmt(total)}</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -329,7 +421,7 @@ export default function POSScreen() {
       </ScrollView>
 
       {/* Product Grid */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={s.grid}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={[s.grid, cart.length > 0 && { paddingBottom: 96 }]} keyboardShouldPersistTaps="handled">
         {filtered.length === 0 ? (
           <Text style={s.empty}>No products found</Text>
         ) : filtered.map(p => {
@@ -337,35 +429,32 @@ export default function POSScreen() {
           const remaining = left(p);
           const outOfStock = remaining !== null && remaining <= 0;
           return (
-            <TouchableOpacity
-              key={p.id}
-              style={[s.productCard, outOfStock && s.productCardDisabled]}
-              onPress={() => !outOfStock && addToCart(p)}
-              activeOpacity={outOfStock ? 1 : 0.7}
-            >
-              <View style={s.productIcon}>
-                <Text style={s.productIconTxt}>{p.name?.[0]?.toUpperCase()}</Text>
-              </View>
-              <Text style={s.productName} numberOfLines={2}>{p.name}</Text>
-              <Text style={s.productPrice}>{fmt(p.unitPrice)}</Text>
-              {p.stockLevel != null && (
-                <Text style={[s.productStock, (remaining as number) <= 5 && { color: '#DC2626' }]}>
-                  {outOfStock ? 'Out of stock' : p.kind === 'made' ? `Can make: ${remaining}` : `Stock: ${remaining}`}
-                </Text>
-              )}
+            <View key={p.id} style={[s.productCard, inCart && s.productCardChosen, outOfStock && s.productCardDisabled]}>
+              <TouchableOpacity onPress={() => !outOfStock && addToCart(p)} activeOpacity={outOfStock ? 1 : 0.7}
+                accessibilityRole="button" accessibilityLabel={`Add ${p.name}`}>
+                <ProductPhoto tenantId={tenantId} productId={p.id} name={p.name} hasPhoto={p.hasPhoto} imageUrl={p.imageUrl} />
+                <Text style={s.productName} numberOfLines={2}>{p.name}</Text>
+                <Text style={s.productPrice}>{fmt(p.unitPrice)}</Text>
+                {p.stockLevel != null && (
+                  <Text style={[s.productStock, (remaining as number) <= 5 && { color: '#DC2626' }]}>
+                    {outOfStock ? 'Out of stock' : p.kind === 'made' ? `Can make: ${remaining}` : `Stock: ${remaining}`}
+                  </Text>
+                )}
+              </TouchableOpacity>
+              {/* once chosen, the number can be changed or typed right here */}
               {inCart && (
-                <View style={s.inCartBadge}>
-                  <Text style={s.inCartTxt}>{inCart.qty}</Text>
+                <View style={{ marginTop: 8 }}>
+                  <QtyStepper qty={inCart.qty} name={p.name} onChange={qty => updateQty(p.id, qty)} />
                 </View>
               )}
-            </TouchableOpacity>
+            </View>
           );
         })}
       </ScrollView>
 
       {/* Cart Modal */}
       <Modal visible={showCart} animationType="slide" onRequestClose={() => setShowCart(false)}>
-        <View style={s.cartHeader}>
+        <View style={[s.cartHeader, { paddingTop: 16 + insets.top }]}>
           <Text style={s.cartTitle}>Cart</Text>
           <TouchableOpacity onPress={() => setShowCart(false)}><Text style={s.cartClose}>✕</Text></TouchableOpacity>
         </View>
@@ -374,12 +463,14 @@ export default function POSScreen() {
             <View key={item.product.id} style={[s.cartItem, i > 0 && { marginTop: 8 }]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.cartItemName}>{item.product.name}</Text>
-                <Text style={s.cartItemPrice}>{fmt(item.price)} each</Text>
+                <Text style={s.cartItemPrice}>{fmt(item.price)} each{item.price !== item.product.unitPrice ? `  (usually ${fmt(item.product.unitPrice)})` : ''}</Text>
+                {(() => {
+                  const next = tiersFor(book, item.product.id, priceGroupId || null).find(t => t.minQuantity > item.qty);
+                  return next ? <Text style={s.hint}>Buy {next.minQuantity} or more: {fmt(next.price)} each</Text> : null;
+                })()}
               </View>
               <View style={s.qtyRow}>
-                <TouchableOpacity style={s.qtyBtn} onPress={() => updateQty(item.product.id, item.qty - 1)}><Text style={s.qtyBtnTxt}>−</Text></TouchableOpacity>
-                <Text style={s.qtyTxt}>{item.qty}</Text>
-                <TouchableOpacity style={s.qtyBtn} onPress={() => updateQty(item.product.id, item.qty + 1)}><Text style={s.qtyBtnTxt}>+</Text></TouchableOpacity>
+                <QtyStepper qty={item.qty} name={item.product.name} onChange={qty => updateQty(item.product.id, qty)} />
               </View>
               <Text style={s.cartItemTotal}>{fmt(item.price * item.qty)}</Text>
             </View>
@@ -393,8 +484,8 @@ export default function POSScreen() {
           )}
         </ScrollView>
         {cart.length > 0 && (
-          <View style={s.checkoutBar}>
-            <TouchableOpacity style={s.clearBtn} onPress={() => { setCart([]); setShowCart(false); }}>
+          <View style={[s.checkoutBar, { paddingBottom: 16 + insets.bottom }]}>
+            <TouchableOpacity style={s.clearBtn} onPress={() => { clearSale(); setShowCart(false); }}>
               <Text style={s.clearBtnTxt}>Clear</Text>
             </TouchableOpacity>
             <TouchableOpacity style={s.checkoutBtn} onPress={() => { setShowCart(false); setShowPayment(true); }}>
@@ -406,21 +497,51 @@ export default function POSScreen() {
 
       {/* Payment Modal */}
       <Modal visible={showPayment} animationType="slide" onRequestClose={() => setShowPayment(false)}>
-        <View style={s.cartHeader}>
+        <View style={[s.cartHeader, { paddingTop: 16 + insets.top }]}>
           <Text style={s.cartTitle}>Payment</Text>
           <TouchableOpacity onPress={() => setShowPayment(false)}><Text style={s.cartClose}>✕</Text></TouchableOpacity>
         </View>
         <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9', padding: 16 }}>
           <View style={s.payTotal}><Text style={s.payTotalLabel}>Total Due</Text><Text style={s.payTotalAmt}>{fmt(total)}</Text></View>
 
+          {book.groups.length > 0 && (
+            <>
+              <Text style={s.paySection}>Customer type</Text>
+              <View style={s.wrap}>
+                {[{ id: '', name: 'Standard prices', discountPercent: 0 }, ...book.groups].map(g => (
+                  <TouchableOpacity key={g.id || 'standard'} style={[s.methodBtn, s.methodThird, priceGroupId === g.id && s.methodBtnActive]} onPress={() => setPriceGroupId(g.id)}>
+                    <Text style={[s.methodTxt, priceGroupId === g.id && s.methodTxtActive]}>{g.name}{g.discountPercent ? ` (${g.discountPercent}% off)` : ''}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </>
+          )}
+
+          <View style={s.wrap}>
+            {[{ label: 'Walk-in Customer', value: false }, { label: 'B2B Invoice', value: true }].map(o => (
+              <TouchableOpacity key={o.label} style={[s.methodBtn, { flex: 1 }, isB2B === o.value && s.methodBtnActive]} onPress={() => setIsB2B(o.value)}>
+                <Text style={[s.methodTxt, isB2B === o.value && s.methodTxtActive]}>{o.label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {isB2B && (
+            <>
+              <TextInput style={s.payInput} value={buyerTpin} onChangeText={setBuyerTpin} maxLength={10} keyboardType="number-pad" placeholder="Buyer TPIN (10 characters)" placeholderTextColor="#94A3B8" />
+              <TextInput style={s.payInput} value={buyerName} onChangeText={setBuyerName} placeholder="Company name" placeholderTextColor="#94A3B8" />
+            </>
+          )}
+
           <Text style={s.paySection}>Payment Method</Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginBottom: 20 }}>
-            {[{ label: 'Cash', value: 'cash' }, { label: 'Card', value: 'card' }, { label: 'Mobile Money', value: 'mobile_money' }].map(m => (
-              <TouchableOpacity key={m.value} style={[s.methodBtn, payMethod === m.value && s.methodBtnActive]} onPress={() => setPayMethod(m.value)}>
+          <View style={s.wrap}>
+            {PAYMENT_METHODS.map(m => (
+              <TouchableOpacity key={m.value} style={[s.methodBtn, s.methodThird, payMethod === m.value && s.methodBtnActive]} onPress={() => setPayMethod(m.value)}>
                 <Text style={[s.methodTxt, payMethod === m.value && s.methodTxtActive]}>{m.label}</Text>
               </TouchableOpacity>
             ))}
           </View>
+          {payMethod === 'card_tap' && tapReady === false && (
+            <Text style={s.warn}>No Tap to Pay terminal is set up yet. Set it up in Settings, Integrations, Payment System.</Text>
+          )}
 
           {payMethod === 'cash' && (
             <>
@@ -442,14 +563,16 @@ export default function POSScreen() {
             </>
           )}
 
-          {payMethod !== 'cash' && (
+          {NEEDS_REF.includes(payMethod) && (
             <>
               <Text style={s.paySection}>Reference / Transaction ID</Text>
               <TextInput style={s.payInput} value={reference} onChangeText={setReference} placeholder="Transaction reference" placeholderTextColor="#94A3B8" />
             </>
           )}
+          <TextInput style={[s.payInput, { marginTop: 16, fontSize: 14, fontWeight: '500' }]} value={notes} onChangeText={setNotes} placeholder="Notes (optional)" placeholderTextColor="#94A3B8" />
+          <View style={{ height: 32 }} />
         </ScrollView>
-        <View style={{ padding: 16, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
+        <View style={{ padding: 16, paddingBottom: 16 + insets.bottom, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
           <TouchableOpacity style={[s.processBtn, processing && { opacity: 0.5 }]} onPress={processPayment} disabled={processing}>
             <Text style={s.processBtnTxt}>{processing ? 'Processing…' : `Confirm Payment · ${fmt(total)}`}</Text>
           </TouchableOpacity>
@@ -520,15 +643,16 @@ const s = StyleSheet.create({
   cartBtnTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },
   cartBtnAmt: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
 
-  catScroll: { maxHeight: 48, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
+  catScroll: { flexGrow: 0, height: 48, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
   catChip: { height: 32, paddingHorizontal: 14, borderRadius: 16, borderWidth: 1, borderColor: '#CBD5E1', justifyContent: 'center', alignSelf: 'center' },
   catChipActive: { backgroundColor: NAVY, borderColor: NAVY },
   catChipTxt: { fontSize: 13, color: '#334155', fontWeight: '500' },
   catChipTxtActive: { color: '#fff', fontWeight: '700' },
 
   grid: { flexDirection: 'row', flexWrap: 'wrap', padding: 8, gap: 8 },
-  productCard: { width: '47%', backgroundColor: '#fff', borderRadius: 12, padding: 14, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 },
+  productCard: { width: '47%', alignSelf: 'flex-start', backgroundColor: '#fff', borderRadius: 12, padding: 14, shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 4, elevation: 2 },
   productCardDisabled: { opacity: 0.5 },
+  productCardChosen: { borderWidth: 2, borderColor: NAVY, padding: 12 },
   productIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
   productIconTxt: { fontSize: 18, fontWeight: '700', color: '#4F46E5' },
   productName: { fontSize: 13, fontWeight: '600', color: '#0F172A', marginBottom: 4 },
@@ -545,7 +669,7 @@ const s = StyleSheet.create({
   cartItemName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
   cartItemPrice: { fontSize: 12, color: '#64748B', marginTop: 2 },
   cartItemTotal: { fontSize: 14, fontWeight: '700', color: NAVY, marginLeft: 10 },
-  qtyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginHorizontal: 12 },
+  qtyRow: { width: 138, marginHorizontal: 10 },
   qtyBtn: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#CBD5E1', justifyContent: 'center', alignItems: 'center' },
   qtyBtnTxt: { fontSize: 18, color: NAVY, lineHeight: 22 },
   qtyTxt: { fontSize: 16, fontWeight: '700', color: '#0F172A', minWidth: 20, textAlign: 'center' },
@@ -569,7 +693,11 @@ const s = StyleSheet.create({
   payTotalAmt: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 4 },
   paySection: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 10 },
   payInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, fontSize: 18, fontWeight: '700', color: '#0F172A', borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 16 },
-  methodBtn: { flex: 1, paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center' },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
+  methodThird: { flexGrow: 1, flexBasis: '30%' },
+  hint: { fontSize: 11, color: NAVY, marginTop: 2 },
+  warn: { fontSize: 12, color: '#92400E', backgroundColor: '#FFFBEB', borderColor: '#FCD34D', borderWidth: 1, borderRadius: 10, padding: 10, marginBottom: 16 },
+  methodBtn: { paddingVertical: 12, borderRadius: 10, borderWidth: 1, borderColor: '#CBD5E1', alignItems: 'center' },
   methodBtnActive: { backgroundColor: NAVY, borderColor: NAVY },
   methodTxt: { fontSize: 13, color: '#334155', fontWeight: '600' },
   methodTxtActive: { color: '#fff' },

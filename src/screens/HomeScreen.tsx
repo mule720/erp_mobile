@@ -1,3 +1,4 @@
+import { useRole } from '../store/RoleContext';
 import React, { useEffect, useState } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -52,6 +53,7 @@ interface Props { onNavigate?: (key: string) => void }
 export default function HomeScreen({ onNavigate }: Props) {
   const [aiSummary, setAiSummary] = useState<ExecSummary | null>(null);
   const { user, tenant } = useAuth();
+  const { canOpen } = useRole();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -84,8 +86,10 @@ export default function HomeScreen({ onNavigate }: Props) {
   const accounting = typeof _acc === 'string' ? (() => { try { return JSON.parse(_acc); } catch { return null; } })() : _acc;
   const activities = data?.recentActivities || [];
 
+  // figures and shortcuts only for the parts this business has and this person may open
   const statCards = [
     {
+      needs: 'finance',
       label: 'Total Revenue',
       value: accounting ? fmt(accounting.totalRevenue) : '—',
       icon: 'trending-up-outline' as const,
@@ -93,6 +97,7 @@ export default function HomeScreen({ onNavigate }: Props) {
       bg: COLORS.successBg,
     },
     {
+      needs: 'people',
       label: 'Active Employees',
       value: payroll ? String(payroll.activeEmployees ?? 0) : '—',
       icon: 'people-outline' as const,
@@ -100,6 +105,7 @@ export default function HomeScreen({ onNavigate }: Props) {
       bg: COLORS.infoBg,
     },
     {
+      needs: 'sales',
       label: 'Total Invoices',
       value: summary ? String(summary.total ?? 0) : '—',
       icon: 'receipt-outline' as const,
@@ -107,20 +113,23 @@ export default function HomeScreen({ onNavigate }: Props) {
       bg: COLORS.violetBg,
     },
     {
+      needs: 'sales',
       label: 'Overdue',
       value: summary ? String(summary.overdue ?? 0) : '—',
       icon: 'alert-circle-outline' as const,
       color: COLORS.danger,
       bg: COLORS.dangerBg,
     },
-  ];
+  ].filter(c => canOpen(c.needs));
 
   const quickActions = [
     { label: 'New Invoice', icon: 'receipt-outline' as const, key: 'sales' },
     { label: 'Purchasing', icon: 'cube-outline' as const, key: 'purchasing' },
     { label: 'Finance', icon: 'bar-chart-outline' as const, key: 'finance' },
     { label: 'People (HR)', icon: 'people-outline' as const, key: 'people' },
-  ];
+    { label: 'Sell', icon: 'cart-outline' as const, key: 'pos' },
+    { label: 'Inventory', icon: 'file-tray-stacked-outline' as const, key: 'inventory' },
+  ].filter(a => canOpen(a.key)).slice(0, 4);
 
   return (
     <ScrollView
@@ -166,7 +175,7 @@ export default function HomeScreen({ onNavigate }: Props) {
       </View>
 
       {/* ── Invoice breakdown row ── */}
-      {!loading && summary && (
+      {!loading && summary && canOpen('sales') && (
         <View style={s.breakdownRow}>
           <BreakdownPill label="Draft" value={summary.draft} color="#F59E0B" />
           <BreakdownPill label="Paid" value={summary.paid} color="#10B981" />

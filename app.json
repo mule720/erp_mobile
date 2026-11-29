@@ -45,7 +45,14 @@
     },
     "plugins": [
       "./plugins/withOptionalHardware",
+      "./plugins/withWebPasswords",
       "expo-font",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "NetOn ERP Pro uses Face ID to unlock the app."
+        }
+      ],
       [
         "expo-camera",
         {
@@ -75,8 +82,16 @@
           "image": "./assets/icon.png",
           "imageWidth": 200
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-status-bar"
     ],
-    "owner": "chamwi"
+    "owner": "chamwi",
+    "runtimeVersion": {
+      "policy": "sdkVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a39a77ff-03e7-49fe-9eb8-dde339f5470e"
+    }
   }
 }

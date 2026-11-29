@@ -3,7 +3,7 @@ import { View, Text, TouchableOpacity, Modal, ScrollView, StyleSheet, Platform }
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS, RADIUS } from '../theme';
-import { MODULE_GROUPS, WEB_PAGES, type WebPage } from '../lib/webPages';
+import { MODULE_GROUPS, type WebPage } from '../lib/webPages';
 import { useRole } from '../store/RoleContext';
 
 /** Every page the web app has for this module: the phone-built ones open here, the rest open the full web page (inside the app on a phone). */
@@ -14,7 +14,7 @@ export default function ModulePagesSheet({ moduleKey, title, visible, onClose, o
   const role = useRole();
   const insets = useSafeAreaInsets();
   const groups = MODULE_GROUPS[moduleKey] || [];
-  const pages = WEB_PAGES.filter(p => groups.includes(p.group) && (!p.adminOnly || role.isAdmin || role.isStaff));
+  const pages = role.pages.filter(p => groups.includes(p.group));
   const byGroup = groups.map(g => [g, pages.filter(p => p.group === g)] as const).filter(([, l]) => l.length > 0);
 
   const go = (p: WebPage) => {

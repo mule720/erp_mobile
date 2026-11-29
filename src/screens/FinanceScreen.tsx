@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import Empty from '../components/Empty';
@@ -1268,11 +1269,12 @@ function CostingTab({ tenantId }: { tenantId: string }) {
 export default function FinanceScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('overview');
+  const [picked, setTab] = useState('overview');
+  const { tabs, tab } = useAllowedTabs('finance', TABS, picked);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'overview' && <OverviewTab tenantId={tenantId} />}
       {tab === 'posting' && <PostingCenterTab />}
       {tab === 'ageing' && <AgeingTab tenantId={tenantId} />}

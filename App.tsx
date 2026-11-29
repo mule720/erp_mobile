@@ -18,6 +18,7 @@ import { ThemeProvider, useThemeMode } from './src/store/ThemeContext';
 import { ConfirmProvider } from './src/store/ConfirmContext';
 import AppNavigator from './src/navigation/AppNavigator';
 import OfflineBar from './src/offline/OfflineBar';
+import AppLock from './src/lock/AppLock';
 import { COLORS } from './src/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -66,6 +67,7 @@ export default function App() {
                   <AppNavigator />
                 </View>
                 <ThemedStatusBar />
+                <AppLock />
               </ConfirmProvider>
             </RoleProvider>
           </SessionBoundary>

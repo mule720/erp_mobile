@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -304,12 +305,13 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
 /* ─────────────────────────── MAIN ─────────────────────────── */
 export default function ProjectsScreen() {
   const { tenant } = useAuth();
-  const [tab, setTab] = useState('projects');
+  const [picked, setTab] = useState('projects');
+  const { tabs, tab } = useAllowedTabs('projects', TABS, picked);
   const tenantId = tenant?.id ?? '';
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'projects' && <ProjectsTab tenantId={tenantId} />}
       {tab === 'tickets' && <TicketsTab tenantId={tenantId} />}
     </View>

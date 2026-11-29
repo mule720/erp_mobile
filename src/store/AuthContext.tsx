@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from '../api/secureStorage';
 import { clearCache } from '../offline/cache';
+import { remembersMe } from '../lock/prefs';
 
 export interface AuthUser {
   id: string;
@@ -71,6 +72,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           try { return JSON.parse(atob(refresh.split('.')[1])).exp > Math.floor(Date.now() / 1000); }
           catch { return true; }
         })();
+
+        // "Remember me" off: opening the app again starts at the sign-in page. Sales still waiting to be sent are kept.
+        if (token && !(await remembersMe())) { await signOut(); return; }
 
         if (token && (!isExpired || renewable) && userRaw && tenantRaw) {
           setState({

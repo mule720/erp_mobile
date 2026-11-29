@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -512,10 +513,11 @@ function CreditNotesTab({ tenantId }: { tenantId: string }) {
 export default function OperationsScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('invoices');
+  const [picked, setTab] = useState('invoices');
+  const { tabs, tab } = useAllowedTabs('sales', TABS, picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'invoices' && <InvoicesTab tenantId={tenantId} />}
       {tab === 'orders' && <SalesOrdersTab tenantId={tenantId} />}
       {tab === 'quotations' && <QuotationsTab tenantId={tenantId} />}

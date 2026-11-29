@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -467,11 +468,12 @@ function ChartOfAccountsTab({ tenantId }: { tenantId: string }) {
 export default function SetupScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('company');
+  const [picked, setTab] = useState('company');
+  const { tabs, tab } = useAllowedTabs('setup', TABS, picked);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'company' && <CompanyTab tenantId={tenantId} />}
       {tab === 'users' && <UsersTab tenantId={tenantId} />}
       {tab === 'roles' && <RolesTab tenantId={tenantId} />}

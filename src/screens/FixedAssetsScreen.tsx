@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -420,10 +421,11 @@ function MaintenanceTab({ tenantId }: { tenantId: string }) {
 export default function FixedAssetsScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('register');
+  const [picked, setTab] = useState('register');
+  const { tabs, tab } = useAllowedTabs('fixed_assets', TABS, picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'register' && <AssetRegisterTab tenantId={tenantId} />}
       {tab === 'depreciation' && <DepreciationTab tenantId={tenantId} />}
       {tab === 'categories' && <CategoriesTab tenantId={tenantId} />}

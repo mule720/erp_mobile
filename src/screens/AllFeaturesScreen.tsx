@@ -3,7 +3,7 @@ import { View, Text, ScrollView, TouchableOpacity, TextInput, StyleSheet, Platfo
 import { Ionicons } from '@expo/vector-icons';
 import { useRole } from '../store/RoleContext';
 import { COLORS, RADIUS, SHADOW } from '../theme';
-import { WEB_PAGES, type WebPage } from '../lib/webPages';
+import type { WebPage } from '../lib/webPages';
 
 /** Every page the web app has, in the web's own order: native screens open natively, the rest open inside the app. */
 export default function AllFeaturesScreen({ onNavigate, onOpenWeb }: { onNavigate?: (key: string) => void; onOpenWeb?: (path: string, title: string) => void }) {
@@ -13,15 +13,13 @@ export default function AllFeaturesScreen({ onNavigate, onOpenWeb }: { onNavigat
 
   const groups = useMemo(() => {
     const text = q.trim().toLowerCase();
-    const allowed = (p: WebPage) => (!p.staffOnly || role.isStaff) && (!p.adminOnly || role.isAdmin || role.isStaff);
     const by: Record<string, WebPage[]> = {};
-    for (const p of WEB_PAGES) {
-      if (!allowed(p)) continue;
+    for (const p of role.pages) {
       if (text && !(p.label.toLowerCase().includes(text) || p.group.toLowerCase().includes(text))) continue;
       (by[p.group] = by[p.group] || []).push(p);
     }
     return Object.entries(by);
-  }, [q, role.isAdmin, role.isStaff]);
+  }, [q, role.pages]);
 
   const go = (p: WebPage) => {
     if (p.native && onNavigate) return onNavigate(p.native);
@@ -59,7 +57,7 @@ export default function AllFeaturesScreen({ onNavigate, onOpenWeb }: { onNavigat
             </View>
           );
         })}
-        <Text style={s.note}>Pages marked with a phone icon are built for the phone. The others open the full web page inside the app, signed in as you. What you can see still depends on your role.</Text>
+        <Text style={s.note}>Pages marked with a phone icon are built for the phone. The others open the full web page inside the app, signed in as you. The list follows your subscription and your role, the same as on the website.</Text>
       </ScrollView>
     </View>
   );

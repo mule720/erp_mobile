@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -993,11 +994,12 @@ function OvertimeTab({ tenantId }: { tenantId: string }) {
 export default function HRScreen() {
   const { tenant, employeeId } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('overview');
+  const [picked, setTab] = useState('overview');
+  const { tabs, tab } = useAllowedTabs('people', TABS, picked);
 
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'overview' && <OverviewTab tenantId={tenantId} />}
       {tab === 'employees' && <EmployeesTab tenantId={tenantId} />}
       {tab === 'leave' && <LeaveTab tenantId={tenantId} employeeId={employeeId} />}

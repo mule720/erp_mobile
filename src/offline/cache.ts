@@ -10,7 +10,9 @@ const MAX_ENTRIES = 150;
 const PRIVATE = /payroll|payslip|salar|employee|loan|token|password|otp\b|apikey|api_key|secret|integration|mailbox|bankaccount/i;
 
 export const isMutation = (query: string) => /^\s*mutation\b/.test(query);
-export const mayCache = (query: string) => !isMutation(query) && !PRIVATE.test(query);
+// pictures are large and would crowd out the saved screens (and the phone limits this store's size)
+const TOO_BIG = /productPhoto/;
+export const mayCache = (query: string) => !isMutation(query) && !PRIVATE.test(query) && !TOO_BIG.test(query);
 
 async function owner(): Promise<string | null> {
   const [user, tenant] = await Promise.all([AsyncStorage.getItem('erp_user'), AsyncStorage.getItem('erp_tenant')]);

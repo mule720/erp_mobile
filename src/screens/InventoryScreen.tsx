@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import Empty from '../components/Empty';
@@ -628,10 +629,11 @@ function ExpiryTab({ tenantId }: { tenantId: string }) {
 export default function InventoryScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('products');
+  const [picked, setTab] = useState('products');
+  const { tabs, tab } = useAllowedTabs('inventory', TABS, picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'products' && <ProductsTab tenantId={tenantId} />}
       {tab === 'categories' && <CategoriesTab tenantId={tenantId} />}
       {tab === 'stock' && <StockTab tenantId={tenantId} />}

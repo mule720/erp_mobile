@@ -9,6 +9,7 @@ import * as SecureStore from '../api/secureStorage';
 import { gql } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { COLORS, FONT, RADIUS, SHADOW } from '../theme';
+import ModulePicker from '../components/ModulePicker';
 
 // mobilePlans is a query only this app calls - it returns the two base
 // plans, Sell (point of sale and inventory) and Books (accounting). It is deliberately NOT the same
@@ -17,7 +18,7 @@ import { COLORS, FONT, RADIUS, SHADOW } from '../theme';
 // subscriptions.SubscriptionPlan.mobile_only.
 const MOBILE_PLANS = `{
   mobilePlans {
-    code name description basePrice monthlyPrice currency billingCycle trialDays
+    code name description basePrice monthlyPrice currency billingCycle trialDays includedModules
   }
 }`;
 
@@ -30,8 +31,8 @@ const SIMPLE_REGISTER = `
 `;
 
 const SETUP_COMPANY = `
-  mutation($companyName: String!, $plan: String, $startTrial: Boolean, $cycle: String) {
-    setupCompany(companyName: $companyName, plan: $plan, startTrial: $startTrial, billingCycle: $cycle) {
+  mutation($companyName: String!, $plan: String, $startTrial: Boolean, $cycle: String, $modules: [String]) {
+    setupCompany(companyName: $companyName, plan: $plan, startTrial: $startTrial, billingCycle: $cycle, modules: $modules) {
       ok error
       auth {
         token refreshToken
@@ -44,8 +45,13 @@ const SETUP_COMPANY = `
 
 interface MobilePlan {
   code: string; name: string; description: string;
-  basePrice: string; monthlyPrice?: string | null; currency: string; billingCycle: string; trialDays: number;
+  basePrice: string; monthlyPrice?: string | null; currency: string; billingCycle: string; trialDays: number; includedModules?: any;
 }
+
+const modulesOf = (raw: any): string[] => {
+  if (Array.isArray(raw)) return raw;
+  try { return JSON.parse(raw || '[]'); } catch { return []; }
+};
 
 const FIELDS: Array<{ key: string; label: string; placeholder: string; icon: keyof typeof Ionicons.glyphMap; keyboardType?: any; secure?: boolean; autoCapitalize?: any }> = [
   { key: 'companyName', label: 'Shop / Business Name', placeholder: "Chanda's Store", icon: 'storefront-outline', autoCapitalize: 'words' },
@@ -66,6 +72,9 @@ export default function RegisterScreen({ navigation }: any) {
   // yearly (the plan's own price) or monthly, when the plan offers both
   const [cycle, setCycle] = useState<'yearly' | 'monthly'>('monthly');
   const [loading, setLoading] = useState(false);
+  // sign up on a ready-made plan, or choose single modules
+  const [way, setWay] = useState<'plan' | 'modules'>('plan');
+  const [chosenModules, setChosenModules] = useState<string[]>([]);
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);   // the eye on the two password boxes
 
@@ -88,7 +97,8 @@ export default function RegisterScreen({ navigation }: any) {
     if (!form.email.trim() || !form.phone.trim()) return Alert.alert('Required', 'Enter your email and phone number.');
     if (form.password.length < 8) return Alert.alert('Password too short', 'Use at least 8 characters.');
     if (form.password !== form.confirmPassword) return Alert.alert('Passwords do not match', 'Re-type your password.');
-    if (!plan) return Alert.alert('No plan available', 'Please try again in a moment.');
+    if (way === 'plan' && !plan) return Alert.alert('No plan available', 'Please try again in a moment.');
+    if (way === 'modules' && chosenModules.length === 0) return Alert.alert('Choose a module', 'Choose at least one module, or pick a plan.');
 
     setLoading(true);
     try {
@@ -107,7 +117,8 @@ export default function RegisterScreen({ navigation }: any) {
       await SecureStore.setItemAsync('erp_token', regResult.auth.token);
 
       const setup = await gql(SETUP_COMPANY, {
-        companyName: form.companyName.trim(), plan: plan.code, startTrial: true, cycle,
+        companyName: form.companyName.trim(), plan: way === 'modules' ? 'custom_modules' : plan!.code, startTrial: true, cycle,
+        modules: way === 'modules' ? chosenModules : null,
       });
       const setupResult = setup?.setupCompany;
       if (!setupResult?.ok) throw new Error(setupResult?.error || 'Could not set up your shop. Please try again.');
@@ -141,7 +152,29 @@ export default function RegisterScreen({ navigation }: any) {
             <Text style={s.tagline}>Set up your business in minutes</Text>
           </View>
 
-          {planLoading ? (
+          <View style={[s.cycleRow, { marginTop: 0, marginBottom: 12 }]}>
+            {([['plan', 'Pick a plan'], ['modules', 'Choose modules']] as const).map(([w, label]) => (
+              <TouchableOpacity key={w} onPress={() => setWay(w)} activeOpacity={0.8} style={[s.cycleBtn, way === w && s.cycleBtnOn]}
+                accessibilityRole="button" accessibilityState={{ selected: way === w }}>
+                <Text style={[s.cycleText, way === w && s.cycleTextOn]}>{label}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+
+          {way === 'modules' ? (
+            <>
+              <View style={[s.cycleRow, { marginTop: 0, marginBottom: 10 }]}>
+                {(['monthly', 'yearly'] as const).map((c) => (
+                  <TouchableOpacity key={c} onPress={() => setCycle(c)} activeOpacity={0.8} style={[s.cycleBtn, cycle === c && s.cycleBtnOn]}>
+                    <Text style={[s.cycleText, cycle === c && s.cycleTextOn]}>{c === 'yearly' ? 'Pay yearly (save)' : 'Pay monthly'}</Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+              <ModulePicker cycle={cycle} chosen={chosenModules} onChange={setChosenModules}
+                plans={plans.filter((p) => p.monthlyPrice != null).map((p) => ({ code: p.code, name: p.name, modules: modulesOf(p.includedModules), monthly: Number(p.monthlyPrice) }))}
+                onUsePlan={(code) => { setPlan(plans.find((p) => p.code === code) || plan); setWay('plan'); }} />
+            </>
+          ) : planLoading ? (
             <ActivityIndicator color={COLORS.amberLight} style={{ marginBottom: 20 }} />
           ) : plan ? (
             <View style={s.planCard}>

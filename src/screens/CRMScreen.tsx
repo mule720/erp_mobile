@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -317,10 +318,11 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
 export default function CRMScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('customers');
+  const [picked, setTab] = useState('customers');
+  const { tabs, tab } = useAllowedTabs('crm', TABS, picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'customers' && <CustomersTab tenantId={tenantId} />}
       {tab === 'leads' && <LeadsTab tenantId={tenantId} />}
     </View>

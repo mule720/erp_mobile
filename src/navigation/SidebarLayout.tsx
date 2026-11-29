@@ -7,11 +7,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useThemeMode } from '../store/ThemeContext';
 import { useConfirm } from '../store/ConfirmContext';
-import { gql } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
 import { COLORS, FONT, RADIUS, SHADOW } from '../theme';
-import { tenantModules, tenantSetup } from '../api/aiApi';
 import SetupAdvisorScreen from '../screens/SetupAdvisorScreen';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import InfinityMenu from '../components/InfinityMenu';
@@ -40,6 +38,7 @@ import ModulePagesSheet from '../components/ModulePagesSheet';
 import NotificationBell from '../components/NotificationBell';
 import TierBanner from '../components/TierBanner';
 import FirmSessionBanner from '../components/FirmSessionBanner';
+import SelfServiceScreen from '../screens/SelfServiceScreen';
 import FirmClientsScreen from '../screens/FirmClientsScreen';
 import AccountantsScreen from '../screens/AccountantsScreen';
 import { MODULE_GROUPS } from '../lib/webPages';
@@ -53,44 +52,34 @@ interface NavItem {
   label: string;
   icon: keyof typeof Ionicons.glyphMap;
   component: React.ComponentType<any>;
-  roleCheck?: (r: ReturnType<typeof useRole>) => boolean;
-  module?: string;      // the tenant must have this module switched on
 }
 
-// A business on the two base plans (Sell: point of sale and inventory; Books: accounting) only sees the parts it has. The other plans and
-// older businesses see everything, as before. Each menu item shows when ANY of its module codes is switched on.
-// Sell, Books, their tiers (neton_sell_t2 ... neton_books_t5) and the phone-only Sell Lite
-const isTwoPlan = (plan: string | null) => !!plan && /^neton_(sell|books)(_t[2-5])?$|^neton_sell_lite$/.test(plan);
-const NEEDS_MODULE: Record<string, string[]> = {
-  sales: ['crm', 'sales', 'finance', 'accounting'], pos: ['pos'], purchasing: ['supply_chain'], inventory: ['supply_chain'], finance: ['finance', 'accounting'],
-  crm: ['sales', 'crm_sales_pro', 'crm'], people: ['human_resources', 'hr_self_service', 'payroll', 'hr'], fixed_assets: ['fixed_assets'],
-  tax_hub: ['tax', 'finance'], projects: ['project_operations'], manufacturing: ['manufacturing'],
-};
-
-// Mirror the web app sidebar exactly
+// The screens built for the phone. Which of them a person sees follows the web menu: the subscription, their role and
+// their permissions (see lib/access.ts).
 const NAV: NavItem[] = [
+  { key: 'self_service', label: 'My Self-Service', icon: 'person-circle-outline', component: SelfServiceScreen },
   { key: 'dashboard',    label: 'Dashboard',     icon: 'grid-outline',        component: HomeScreen },
-  { key: 'sales',        label: 'Sales',          icon: 'cash-outline',        component: OperationsScreen,  roleCheck: r => r.isAdmin || r.hasPermission('accounting.view_invoice') },
-  { key: 'pos',          label: 'Point of Sale',  icon: 'cart-outline',        component: POSScreen,         roleCheck: r => r.isAdmin || r.hasPermission('accounting.view_invoice') },
-  { key: 'purchasing',   label: 'Purchasing',     icon: 'cube-outline',        component: SupplyChainScreen, roleCheck: r => r.isAdmin || r.hasPermission('supply_chain.view_purchase_order') },
-  { key: 'inventory',    label: 'Inventory',      icon: 'file-tray-stacked-outline', component: InventoryScreen,   roleCheck: r => r.isAdmin || r.hasPermission('supply_chain.view_purchase_order') },
-  { key: 'finance',      label: 'Finance',        icon: 'bar-chart-outline',   component: FinanceScreen,     roleCheck: r => r.isAdmin || r.isAccountant },
-  { key: 'crm',          label: 'CRM',            icon: 'people-circle-outline', component: CRMScreen,       roleCheck: r => r.isAdmin || r.hasPermission('crm.view_customer') },
+  { key: 'sales',        label: 'Sales',          icon: 'cash-outline',        component: OperationsScreen },
+  { key: 'pos',          label: 'Point of Sale',  icon: 'cart-outline',        component: POSScreen },
+  { key: 'purchasing',   label: 'Purchasing',     icon: 'cube-outline',        component: SupplyChainScreen },
+  { key: 'inventory',    label: 'Inventory',      icon: 'file-tray-stacked-outline', component: InventoryScreen },
+  { key: 'finance',      label: 'Finance',        icon: 'bar-chart-outline',   component: FinanceScreen },
+  { key: 'crm',          label: 'CRM',            icon: 'people-circle-outline', component: CRMScreen },
   { key: 'people',       label: 'People (HR)',    icon: 'people-outline',      component: HRScreen },
-  { key: 'fixed_assets', label: 'Fixed Assets',   icon: 'construct-outline',   component: FixedAssetsScreen, roleCheck: r => r.isAdmin || r.isAccountant },
-  { key: 'tax_hub',      label: 'Tax Hub',        icon: 'receipt-outline',     component: TaxHubScreen,      roleCheck: r => r.isAdmin || r.isAccountant },
-  { key: 'projects',     label: 'Projects',       icon: 'briefcase-outline',   component: ProjectsScreen,    roleCheck: r => r.isAdmin || r.hasPermission('business_modules.manage_projects') },
-  { key: 'manufacturing', label: 'Manufacturing', icon: 'hammer-outline',      component: ManufacturingScreen, roleCheck: r => r.isAdmin || r.isAccountant, module: 'manufacturing' },
+  { key: 'fixed_assets', label: 'Fixed Assets',   icon: 'construct-outline',   component: FixedAssetsScreen },
+  { key: 'tax_hub',      label: 'Tax Hub',        icon: 'receipt-outline',     component: TaxHubScreen },
+  { key: 'projects',     label: 'Projects',       icon: 'briefcase-outline',   component: ProjectsScreen },
+  { key: 'manufacturing', label: 'Manufacturing', icon: 'hammer-outline',      component: ManufacturingScreen },
   { key: 'ai_centre',    label: 'AI Centre',      icon: 'bulb-outline',        component: AICentreScreen },
-  { key: 'capture',      label: 'Capture a document', icon: 'scan-outline',    component: CaptureDocumentScreen, roleCheck: r => r.isAdmin || r.isAccountant || r.hasPermission('supply_chain.view_purchase_orders') },
+  { key: 'capture',      label: 'Capture a document', icon: 'scan-outline',    component: CaptureDocumentScreen },
   { key: 'ai_assistant', label: 'NetOn AI',       icon: 'sparkles-outline',    component: AIAssistantScreen },
   { key: 'features',     label: 'All features',   icon: 'apps-outline',        component: AllFeaturesScreen },
-  { key: 'firm_clients', label: 'Client companies', icon: 'briefcase-outline',   component: FirmClientsScreen, roleCheck: r => r.isAdmin || r.isAccountant, module: 'multi_company' },
-  { key: 'accountants',  label: 'Accountants',    icon: 'shield-checkmark-outline', component: AccountantsScreen, roleCheck: r => r.isAdmin },
-  { key: 'setup',        label: 'Setup & Import', icon: 'settings-outline',    component: SetupScreen,       roleCheck: r => r.isAdmin },
+  { key: 'firm_clients', label: 'Client companies', icon: 'briefcase-outline',   component: FirmClientsScreen },
+  { key: 'accountants',  label: 'Accountants',    icon: 'shield-checkmark-outline', component: AccountantsScreen },
+  { key: 'setup',        label: 'Setup & Import', icon: 'settings-outline',    component: SetupScreen },
   { key: 'settings',     label: 'Settings',       icon: 'options-outline',     component: SettingsScreen },
-  { key: 'plan_advisor', label: 'AI setup help',  icon: 'sparkles-outline',      component: SetupAdvisorScreen, roleCheck: r => r.isAdmin },
-  { key: 'sub_admin',    label: 'Subscriptions',  icon: 'card-outline',        component: SubscriptionAdminScreen, roleCheck: r => r.isStaff },
+  { key: 'plan_advisor', label: 'AI setup help',  icon: 'sparkles-outline',      component: SetupAdvisorScreen },
+  { key: 'sub_admin',    label: 'Subscriptions',  icon: 'card-outline',        component: SubscriptionAdminScreen },
 ];
 
 export default function SidebarLayout() {
@@ -102,16 +91,6 @@ export default function SidebarLayout() {
   const [navMode, setNavMode] = useState<'dashboard' | 'infinity'>('dashboard');
   React.useEffect(() => { AsyncStorage.getItem('erp_nav_mode').then(v => { if (v === 'infinity') setNavMode('infinity'); }).catch(() => {}); }, []);
   const chooseMode = (m: 'dashboard' | 'infinity') => { setNavMode(m); AsyncStorage.setItem('erp_nav_mode', m).catch(() => {}); };
-  const [modules, setModules] = useState<string[] | null>(null);   // null until known: nothing is hidden meanwhile
-  const [plan, setPlan] = useState<string | null>(null);
-  const [branchModules, setBranchModules] = useState<string[]>([]);
-  React.useEffect(() => { tenantModules().then(setModules); tenantSetup().then(t => setPlan(t?.plan ?? null)); }, []);
-  // a person tied to one branch also gets the modules THEIR branch added (the web sidebar does the same)
-  React.useEffect(() => {
-    if (!role.branchId || !tenant?.id) { setBranchModules([]); return; }
-    gql<any>(`query($t:UUID!,$b:UUID){ moduleSubscriptions(tenantId:$t, branchId:$b){ module{ code } } }`, { t: tenant.id, b: role.branchId })
-      .then(d => setBranchModules((d?.moduleSubscriptions || []).map((m: any) => m?.module?.code).filter(Boolean))).catch(() => setBranchModules([]));
-  }, [role.branchId, tenant?.id]);
   const [profileOpen, setProfileOpen] = useState(false);
   // a web page shown inside the app (the long tail of the web app that has no native screen)
   const [webPage, setWebPage] = useState<{ path: string; title: string } | null>(null);
@@ -137,11 +116,11 @@ export default function SidebarLayout() {
 
   const navigate = (key: string) => { setActiveKey(key); closeDrawer(); };
 
-  const twoPlan = isTwoPlan(plan) && modules !== null;
-  const hasPart = (key: string) => !twoPlan || !NEEDS_MODULE[key] || NEEDS_MODULE[key].some(c => [...(modules as string[]), ...branchModules].includes(c));
-  const visible = NAV.filter(item => (!item.roleCheck || item.roleCheck(role)) && (!item.module || modules === null || modules.includes(item.module)) && hasPart(item.key));
+  const visible = NAV.filter(item => role.canOpen(item.key));
   const activeItem = visible.find(n => n.key === activeKey) || visible[0];
   const ActiveScreen = activeItem?.component || HomeScreen;
+
+  const hasMorePages = role.pages.some(p => (MODULE_GROUPS[activeItem?.key || ''] || []).includes(p.group));
 
   const confirm = useConfirm();
   const handleSignOut = async () => {
@@ -174,7 +153,7 @@ export default function SidebarLayout() {
         )}
         <Text style={s.pageTitle} numberOfLines={1}>{activeItem?.label || 'Neton ERP Pro'}</Text>
         <NotificationBell onOpenLink={(path, title) => setWebPage({ path, title })} />
-        {!!MODULE_GROUPS[activeItem?.key || ''] && (
+        {hasMorePages && (
           <TouchableOpacity onPress={() => setMorePages(true)} style={s.iconBtn} activeOpacity={0.7} accessibilityLabel="All pages in this module">
             <Ionicons name="apps-outline" size={22} color="#334155" />
           </TouchableOpacity>
@@ -222,7 +201,7 @@ export default function SidebarLayout() {
         })()}
       </View>
 
-      {!!MODULE_GROUPS[activeItem?.key || ''] && (
+      {hasMorePages && (
         <ModulePagesSheet moduleKey={activeItem!.key} title={activeItem!.label} visible={morePages} onClose={() => setMorePages(false)}
           onNavigate={navigate} onOpenWeb={(path, title) => setWebPage({ path, title })} />
       )}

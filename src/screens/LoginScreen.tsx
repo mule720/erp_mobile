@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { rememberedEmail, remembersMe, setRemember } from '../lock/prefs';
 import {
   Image, View, Text, TextInput, TouchableOpacity, StyleSheet,
   ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, Alert,
@@ -6,6 +7,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { gql } from '../api/graphql';
+import { lekisaSignIn } from '../api/lekisa';
 import { useAuth } from '../store/AuthContext';
 import { COLORS, FONT, RADIUS, SHADOW } from '../theme';
 import { registerForPushNotificationsAsync } from '../lib/pushNotifications';
@@ -41,6 +43,13 @@ export default function LoginScreen({ navigation }: any) {
   const [showPassword, setShowPassword] = useState(false);   // the eye on the password box
   const [focused, setFocused] = useState<'email' | 'password' | null>(null);
   const [loading, setLoading] = useState(false);
+  // sellers can sign in with their Lekisa shop account, as on the website
+  const [viaLekisa, setViaLekisa] = useState(false);
+  const [remember, setRememberMe] = useState(true);
+  useEffect(() => {
+    remembersMe().then(setRememberMe);
+    rememberedEmail().then(saved => { if (saved) setEmail(current => current || saved); });
+  }, []);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -49,11 +58,17 @@ export default function LoginScreen({ navigation }: any) {
     }
     setLoading(true);
     try {
-      const data = await gql(LOGIN, { email: email.trim(), password });
-      const result = data?.authLogin;
-      if (!result?.ok) throw new Error(result?.error || 'Login failed');
-
-      const { token, refreshToken, user, tenant } = result.auth;
+      let auth;
+      if (viaLekisa) {
+        auth = await lekisaSignIn(email.trim(), password);
+      } else {
+        const data = await gql(LOGIN, { email: email.trim(), password });
+        const result = data?.authLogin;
+        if (!result?.ok) throw new Error(result?.error || 'Login failed');
+        auth = result.auth;
+      }
+      const { token, refreshToken, user, tenant } = auth;
+      await setRemember(remember, user.email);
       await signIn(
         token,
         { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName, fullName: user.fullName },
@@ -107,7 +122,8 @@ export default function LoginScreen({ navigation }: any) {
           </View>
 
           <View style={s.card}>
-            <Text style={s.label}>Email</Text>
+            {viaLekisa && <Text style={s.lekisaNote}>Sign in with your Lekisa seller account. Your shop opens here with its till and products.</Text>}
+            <Text style={s.label}>{viaLekisa ? 'Lekisa email' : 'Email'}</Text>
             <TextInput
               style={[s.input, focused === 'email' && s.inputFocused]}
               value={email}
@@ -118,10 +134,14 @@ export default function LoginScreen({ navigation }: any) {
               placeholderTextColor={COLORS.faint}
               keyboardType="email-address"
               autoCapitalize="none"
-              autoComplete="email"
+              autoCorrect={false}
+              // these tell Google and iPhone password filling which box is which
+              autoComplete="username"
+              textContentType="username"
+              importantForAutofill="yes"
             />
 
-            <Text style={s.label}>Password</Text>
+            <Text style={s.label}>{viaLekisa ? 'Lekisa password' : 'Password'}</Text>
             <View>
               <TextInput
                 style={[s.input, { paddingRight: 46 }, focused === 'password' && s.inputFocused]}
@@ -132,7 +152,11 @@ export default function LoginScreen({ navigation }: any) {
                 placeholder="••••••••"
                 placeholderTextColor={COLORS.faint}
                 secureTextEntry={!showPassword}
-                autoComplete="password"
+                autoComplete="current-password"
+                textContentType="password"
+                importantForAutofill="yes"
+                autoCapitalize="none"
+                autoCorrect={false}
                 returnKeyType="go"
                 onSubmitEditing={handleLogin}
               />
@@ -145,17 +169,28 @@ export default function LoginScreen({ navigation }: any) {
               </TouchableOpacity>
             </View>
 
+            <TouchableOpacity style={s.remember} onPress={() => setRememberMe(v => !v)} activeOpacity={0.7}
+              accessibilityRole="checkbox" accessibilityState={{ checked: remember }} accessibilityLabel="Remember me">
+              <Ionicons name={remember ? 'checkbox' : 'square-outline'} size={21} color={remember ? COLORS.primary : COLORS.subtle} />
+              <Text style={s.rememberText}>Remember me</Text>
+            </TouchableOpacity>
+
             <TouchableOpacity style={s.btn} onPress={handleLogin} disabled={loading} activeOpacity={0.85}>
               {loading
                 ? <ActivityIndicator color="#fff" />
                 : (
                   <>
-                    <Text style={s.btnText}>Sign In</Text>
+                    <Text style={s.btnText}>{viaLekisa ? 'Sign in with Lekisa' : 'Sign In'}</Text>
                     <Ionicons name="arrow-forward" size={16} color="#fff" />
                   </>
                 )}
             </TouchableOpacity>
           </View>
+
+          <TouchableOpacity style={s.lekisaBtn} onPress={() => { setViaLekisa(v => !v); setPassword(''); }} activeOpacity={0.8} accessibilityRole="button">
+            <Ionicons name={viaLekisa ? 'arrow-back' : 'bag-handle-outline'} size={17} color="#C2410C" />
+            <Text style={s.lekisaText}>{viaLekisa ? 'Use my NetOn ERP password' : 'Sign in with Lekisa account'}</Text>
+          </TouchableOpacity>
 
           <TouchableOpacity style={s.switchLink} onPress={() => navigation.navigate('Register')} activeOpacity={0.7}>
             <Text style={s.switchText}>New business? <Text style={s.switchTextBold}>Create an account</Text></Text>
@@ -185,6 +220,11 @@ const s = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: COLORS.ink,
     backgroundColor: COLORS.surfaceMuted, fontFamily: FONT.bodyRegular,
   },
+  remember: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16, paddingVertical: 4 },
+  rememberText: { fontSize: 14, color: COLORS.ink, fontFamily: FONT.bodyRegular },
+  lekisaNote: { fontSize: 12, color: '#9A3412', backgroundColor: '#FFF7ED', borderRadius: RADIUS.md, padding: 10, lineHeight: 18, fontFamily: FONT.bodyRegular },
+  lekisaBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 14, paddingVertical: 13, borderRadius: RADIUS.md, borderWidth: 1, borderColor: '#FDBA74', backgroundColor: '#FFF7ED' },
+  lekisaText: { color: '#C2410C', fontSize: 14, fontFamily: FONT.heading },
   inputFocused: { borderColor: COLORS.navy, backgroundColor: COLORS.surface },
   btn: {
     marginTop: 26, backgroundColor: COLORS.navy, borderRadius: RADIUS.md,

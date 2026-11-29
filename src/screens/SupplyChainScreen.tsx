@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
 import {
@@ -897,10 +898,11 @@ function ForecastTab() {
 export default function SupplyChainScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('po');
+  const [picked, setTab] = useState('po');
+  const { tabs, tab } = useAllowedTabs('purchasing', TABS, picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'po' && <PurchaseOrdersTab tenantId={tenantId} />}
       {tab === 'goodsreceipt' && <GoodsReceiptTab tenantId={tenantId} />}
       {tab === 'threewaymatch' && <ThreeWayMatchTab tenantId={tenantId} />}

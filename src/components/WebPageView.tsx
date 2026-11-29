@@ -14,7 +14,8 @@ const WEB_BASE = 'https://netonerppro.com';
 export default function WebPageView({ path, title, onClose }: { path: string; title: string; onClose: () => void }) {
   const { user, tenant } = useAuth();
   const { dark } = useThemeMode();
-  const ref = useRef<WebView>(null);
+  // react-native-webview 14 types its default generic so that every prop becomes `never`; `{}` avoids that.
+  const ref = useRef<WebView<{}>>(null);
   const [canGoBack, setCanGoBack] = useState(false);
   const [boot, setBoot] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -62,7 +63,7 @@ export default function WebPageView({ path, title, onClose }: { path: string; ti
         <View style={s.fallback}><ActivityIndicator color={COLORS.navy} /></View>
       ) : (
         <View style={{ flex: 1 }}>
-          <WebView
+          <WebView<{}>
             ref={ref}
             source={{ uri: url }}
             injectedJavaScriptBeforeContentLoaded={boot}

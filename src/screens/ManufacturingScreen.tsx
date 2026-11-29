@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, StyleSheet, Modal, Platform, Alert, RefreshControl,
@@ -259,14 +260,15 @@ function Alerts({ t }: { t: string }) {
 export default function ManufacturingScreen() {
   const { tenant } = useAuth();
   const t = tenant?.id ?? '';
-  const [tab, setTab] = useState('planner');
+  const [picked, setTab] = useState('planner');
+  const { tabs, tab } = useAllowedTabs('manufacturing', TABS, picked);
   const [items, setItems] = useState<RecipeItem[] | null>(null);
   const load = useCallback(async () => { try { setItems(await recipeItems(t)); } catch { setItems([]); } }, [t]);
   useEffect(() => { load(); }, [load]);
   if (!items) return <View style={s.center}><ActivityIndicator size="large" color={COLORS.navy} /></View>;
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'planner' && <Planner t={t} items={items} />}
       {tab === 'recipes' && <Recipes items={items} onRefresh={load} />}
       {tab === 'orders' && <Orders t={t} />}

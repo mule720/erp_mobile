@@ -5,7 +5,7 @@ import { OfflineError, reportOffline, reportOnline, reportSavedData } from '../o
 // EXPO_PUBLIC_API_URL lets a local dev run (`expo start --web` against a
 // local Django backend) point somewhere other than production without
 // touching this file - unset, it falls back to the real production API.
-const API_URL = (process.env as Record<string, string | undefined>).EXPO_PUBLIC_API_URL
+export const API_URL = (process.env as Record<string, string | undefined>).EXPO_PUBLIC_API_URL
   || 'https://api.netonerppro.com/graphql/';
 
 const TIMEOUT_MS = 25_000;

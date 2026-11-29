@@ -64,7 +64,8 @@ export default function AppNavigator() {
             <Stack.Screen name="Main" component={SidebarLayout} />
             <Stack.Screen
               name="SoftPos"
-              component={SoftPOSScreen}
+              // This navigator has no typed route list, so the screen's own route props need a cast here.
+              component={SoftPOSScreen as React.ComponentType<any>}
               options={{ presentation: 'modal', headerShown: false }}
             />
           </>

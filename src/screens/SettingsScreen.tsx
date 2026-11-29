@@ -1,5 +1,7 @@
-import React from 'react';
-import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Linking } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { View, Text, ScrollView, TouchableOpacity, StyleSheet, Alert, Linking, Platform, Switch } from 'react-native';
+import Constants from 'expo-constants';
+import { askPhoneUnlock, lockChoice, phoneHasLock, remembersMe, saveLockChoice, setRemember } from '../lock/prefs';
 import { gql } from '../api/graphql';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme';
@@ -13,9 +15,32 @@ const GOLD = '#0EA5E9';
 
 interface SettingRow { label: string; value?: string; icon: keyof typeof Ionicons.glyphMap | string; danger?: boolean; onPress?: () => void; }
 
-export default function SettingsScreen() {
+export default function SettingsScreen({ onNavigate, onOpenWeb }: { onNavigate?: (key: string) => void; onOpenWeb?: (path: string, title: string) => void }) {
   const { user, tenant, signOut } = useAuth();
-  const { userRoles, isAdmin, isHRAdmin, isAccountant } = useRole();
+  const { userRoles, isAdmin, isHRAdmin, isAccountant, pages } = useRole();
+  // the same Settings pages the website shows this person
+  const businessPages = pages.filter(p => p.group === 'Settings');
+  const openPage = (p: (typeof pages)[number]) => {
+    if (p.native === 'accountants' && onNavigate) return onNavigate(p.native);
+    if (Platform.OS === 'web') { window.open(`https://netonerppro.com${p.path}`, '_blank'); return; }
+    onOpenWeb?.(p.path, p.label);
+  };
+
+  const [lockOn, setLockOn] = useState(false);
+  const [canLock, setCanLock] = useState(false);
+  const [remember, setRememberMe] = useState(true);
+  useEffect(() => {
+    lockChoice().then(v => setLockOn(v === 'on'));
+    phoneHasLock().then(setCanLock);
+    remembersMe().then(setRememberMe);
+  }, []);
+  // turning the lock on or off asks for the phone's lock first, so someone holding an open phone cannot change it
+  const changeLock = async (on: boolean) => {
+    if (!(await askPhoneUnlock(on ? 'Confirm to turn on the app lock' : 'Confirm to turn off the app lock'))) return;
+    await saveLockChoice(on);
+    setLockOn(on);
+  };
+  const changeRemember = async (on: boolean) => { await setRemember(on, user?.email); setRememberMe(on); };
   const { dark, toggle: toggleTheme } = useThemeMode();
 
   const confirm = useConfirm();
@@ -94,17 +119,47 @@ export default function SettingsScreen() {
         ))}
       </View>
 
+      {businessPages.length > 0 && (
+        <>
+          <Text style={s.sectionTitle}>Business settings</Text>
+          <View style={s.card}>
+            {businessPages.map((p, i) => (
+              <TouchableOpacity key={p.path} style={[s.row, i < businessPages.length - 1 && s.border]} onPress={() => openPage(p)} activeOpacity={0.7} accessibilityRole="button">
+                <Ionicons name={p.native === 'accountants' ? 'phone-portrait-outline' : 'open-outline'} size={19} color={COLORS.subtle} style={s.icon} />
+                <Text style={[s.rowLabel, { flex: 1, marginLeft: 12 }]}>{p.label}</Text>
+                <Ionicons name="chevron-forward" size={16} color={COLORS.subtle} />
+              </TouchableOpacity>
+            ))}
+          </View>
+        </>
+      )}
+
+      <Text style={s.sectionTitle}>Sign-in and security</Text>
+      <View style={s.card}>
+        <View style={[s.row, s.border]}>
+          <Ionicons name="finger-print-outline" size={19} color={COLORS.subtle} style={s.icon} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={s.rowLabel}>Lock with this phone's security</Text>
+            <Text style={s.rowValue}>{Platform.OS === 'web' ? 'On the phone app only' : canLock ? 'Fingerprint, face, PIN or pattern' : 'First set a screen lock in your phone settings'}</Text>
+          </View>
+          <Switch value={lockOn && canLock} onValueChange={changeLock} disabled={!canLock} accessibilityLabel="Lock with this phone's security" />
+        </View>
+        <View style={s.row}>
+          <Ionicons name="person-circle-outline" size={19} color={COLORS.subtle} style={s.icon} />
+          <View style={{ flex: 1, marginLeft: 12 }}>
+            <Text style={s.rowLabel}>Remember me</Text>
+            <Text style={s.rowValue}>{remember ? 'Stay signed in on this phone' : 'Ask for the password each time the app is opened'}</Text>
+          </View>
+          <Switch value={remember} onValueChange={changeRemember} accessibilityLabel="Remember me" />
+        </View>
+      </View>
+
       <Text style={s.sectionTitle}>App</Text>
       <View style={[s.card, { marginBottom: 32 }]}>
         <View style={[s.row, s.border]}>
           <Ionicons name="phone-portrait-outline" size={19} color={COLORS.subtle} style={s.icon} />
           <Text style={[s.rowLabel, { flex: 1, marginLeft: 12 }]}>Version</Text>
-          <Text style={s.rowValue}>1.0.0</Text>
-        </View>
-        <View style={[s.row, s.border]}>
-          <Ionicons name="globe-outline" size={19} color={COLORS.subtle} style={s.icon} />
-          <Text style={[s.rowLabel, { flex: 1, marginLeft: 12 }]}>API Endpoint</Text>
-          <Text style={s.rowValue}>:8004</Text>
+          <Text style={s.rowValue}>{Constants.expoConfig?.version || '1.0.0'}</Text>
         </View>
         <TouchableOpacity style={[s.row, s.border]} onPress={toggleTheme} activeOpacity={0.7}>
           <Ionicons name={dark ? 'sunny-outline' : 'moon-outline'} size={19} color={COLORS.subtle} style={s.icon} />

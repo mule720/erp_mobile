@@ -1,3 +1,4 @@
+import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import Empty from '../components/Empty';
@@ -317,10 +318,11 @@ function TaxCalendarTab({ tenantId }: { tenantId: string }) {
 export default function TaxHubScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
-  const [tab, setTab] = useState('overview');
+  const [picked, setTab] = useState('overview');
+  const { tabs, tab } = useAllowedTabs('tax_hub', TABS, picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-      <ModuleTabs tabs={TABS} active={tab} onChange={setTab} />
+      <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
       {tab === 'overview' && <OverviewTab tenantId={tenantId} />}
       {tab === 'rates' && <TaxRatesTab tenantId={tenantId} />}
       {tab === 'vat' && <VatReturnsTab tenantId={tenantId} />}
