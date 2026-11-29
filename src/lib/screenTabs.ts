@@ -9,11 +9,11 @@ export const TAB_PAGES: Record<string, Record<string, string[]>> = {
   purchasing: {
     po: ['/supply-chain/purchase-orders'], goodsreceipt: ['/supply-chain/goods-receipt'], threewaymatch: ['/supply-chain/three-way-match'],
     suppliers: ['/supply-chain/suppliers'], evaluation: ['/supply-chain/supplier-evaluation'], forecast: ['/supply-chain/forecast'],
-    products: ['/inventory/products'], inventory: ['/inventory/stock', '/supply-chain/warehouses'], stockcount: ['/supply-chain/stock-count'],
+    products: ['/inventory/products'], inventory: ['/inventory/stock', '/supply-chain/warehouses'],
   },
   inventory: {
     products: ['/inventory/products'], categories: ['/inventory/categories'], stock: ['/inventory/stock'], expiry: ['/inventory/expiry'],
-    wastage: ['/inventory/wastage'], warehouses: ['/supply-chain/warehouses'],
+    wastage: ['/inventory/wastage'], warehouses: ['/supply-chain/warehouses'], stockcount: ['/supply-chain/stock-count'],
   },
   finance: {
     overview: ['/accounting/reports'], posting: ['/accounting/posting-center'], ageing: ['/accounting/ageing'], budget: ['/accounting/budget'],

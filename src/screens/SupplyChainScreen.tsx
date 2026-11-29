@@ -30,7 +30,6 @@ const TABS = [
   { key: 'forecast', label: 'Forecast' },
   { key: 'products', label: 'Products' },
   { key: 'inventory', label: 'Inventory' },
-  { key: 'stockcount', label: 'Stock Count' },
 ];
 
 function Loader() { return <View style={s.center}><ActivityIndicator size="large" color={NAVY} /></View>; }
@@ -497,7 +496,7 @@ function InventoryTab({ tenantId }: { tenantId: string }) {
 }
 
 /* ─────────────────────────── STOCK COUNT ─────────────────────────── */
-function StockCountTab({ tenantId }: { tenantId: string }) {
+export function StockCountTab({ tenantId }: { tenantId: string }) {
   const [counts, setCounts] = useState<any[]>([]);
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -911,7 +910,6 @@ export default function SupplyChainScreen() {
       {tab === 'forecast' && <ForecastTab />}
       {tab === 'products' && <ProductsTab tenantId={tenantId} />}
       {tab === 'inventory' && <InventoryTab tenantId={tenantId} />}
-      {tab === 'stockcount' && <StockCountTab tenantId={tenantId} />}
     </View>
   );
 }

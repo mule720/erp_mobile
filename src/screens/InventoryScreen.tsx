@@ -1,4 +1,5 @@
 import { useAllowedTabs } from '../lib/screenTabs';
+import { StockCountTab } from './SupplyChainScreen';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
 import Empty from '../components/Empty';
@@ -28,6 +29,7 @@ const TABS = [
   { key: 'expiry', label: 'Expiry' },
   { key: 'wastage', label: 'Wastage' },
   { key: 'warehouses', label: 'Warehouses' },
+  { key: 'stockcount', label: 'Stock Count' },
 ];
 
 function Loader() { return <View style={s.center}><ActivityIndicator size="large" color={NAVY} /></View>; }
@@ -640,6 +642,7 @@ export default function InventoryScreen() {
       {tab === 'expiry' && <ExpiryTab tenantId={tenantId} />}
       {tab === 'wastage' && <WastageTab tenantId={tenantId} />}
       {tab === 'warehouses' && <WarehousesTab tenantId={tenantId} />}
+      {tab === 'stockcount' && <StockCountTab tenantId={tenantId} />}
     </View>
   );
 }

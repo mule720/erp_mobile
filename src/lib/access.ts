@@ -79,7 +79,7 @@ const SCREEN_PAGES: Record<string, string[]> = {
   sales: ['/operations/invoices', '/operations/sales-orders', '/operations/quotations'],
   pos: ['/pos'],
   purchasing: ['/supply-chain/suppliers', '/supply-chain/purchase-orders', '/supply-chain/requisitions', '/supply-chain/goods-receipt'],
-  inventory: ['/inventory/products', '/inventory/stock'],
+  inventory: ['/inventory/products', '/inventory/stock', '/supply-chain/warehouses', '/supply-chain/stock-count'],
   finance: ['/accounting/journal-entries', '/accounting/accounts', '/accounting/reports', '/accounting/payments', '/accounting/expense-claims'],
   crm: ['/crm/customers', '/crm/leads'],
   people: ['/hr/dashboard', '/hr/self-service', '/hr/employees'],

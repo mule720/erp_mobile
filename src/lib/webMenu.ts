@@ -183,16 +183,6 @@ export const WEB_MENU: MenuItem[] = [
         "perm": "supply_chain.view_suppliers"
       },
       {
-        "label": "Warehouses",
-        "href": "/supply-chain/warehouses",
-        "perm": "supply_chain.view_warehouses"
-      },
-      {
-        "label": "Stock Count",
-        "href": "/supply-chain/stock-count",
-        "roleGate": "accountant"
-      },
-      {
         "label": "Forecast",
         "href": "/supply-chain/forecast",
         "perm": "supply_chain.view_forecasts"
@@ -291,6 +281,16 @@ export const WEB_MENU: MenuItem[] = [
       {
         "label": "Stock Levels",
         "href": "/inventory/stock"
+      },
+      {
+        "label": "Warehouses",
+        "href": "/supply-chain/warehouses",
+        "perm": "supply_chain.view_warehouses"
+      },
+      {
+        "label": "Stock Count",
+        "href": "/supply-chain/stock-count",
+        "roleGate": "accountant"
       },
       {
         "label": "Categories",
