@@ -1,3 +1,4 @@
+import { getCurrency, isZambia } from '../lib/region';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -19,8 +20,8 @@ import { getCompanyProfile, companyLines, CompanyProfile } from '../api/company'
 import { netState, subscribeNet } from '../offline/net';
 import { addSale, newId, pendingSales, removeSale, sendNow, soldNotSent, subscribeOutbox, PendingSale } from '../offline/outbox';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const GREEN = '#16A34A';
 
 // the same ways to pay as the website's till
@@ -31,7 +32,7 @@ const PAYMENT_METHODS = [
 const NEEDS_REF = ['card', 'mobile_money', 'bank_transfer'];
 const methodName = (v: string) => PAYMENT_METHODS.find(m => m.value === v)?.label || v;
 
-const fmt = (n: any) => new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW', maximumFractionDigits: 2 }).format(Number(n ?? 0));
+const fmt = (n: any) => new Intl.NumberFormat('en-ZM', { style: 'currency', currency: getCurrency(), maximumFractionDigits: 2 }).format(Number(n ?? 0));
 
 interface Product extends PhotoInfo { id: string; name: string; sku: string; barcode?: string; unitPrice: number; stockLevel: number | null; category: string; kind?: string; unitCost?: number; }
 interface CartItem { product: Product; qty: number; price: number; }
@@ -288,7 +289,7 @@ export default function POSScreen() {
       // 1. Create invoice
       const inv = await gql<any>(
         `mutation($t:UUID!,$input:SalesInvoiceInput!){createSalesInvoice(tenantId:$t,input:$input){ok error invoice{id invoiceNumber totalAmount}}}`,
-        { t: tenantId, input: { customerName: customerName || 'Walk-in Customer', invoiceDate: today, dueDate: today, currency: 'ZMW', notes: note, lines } }
+        { t: tenantId, input: { customerName: customerName || 'Walk-in Customer', invoiceDate: today, dueDate: today, currency: getCurrency(), notes: note, lines } }
       );
       const invoiceResult = inv?.createSalesInvoice;
       if (!invoiceResult?.ok) throw new Error(invoiceResult?.error || 'Failed to create invoice');
@@ -315,7 +316,7 @@ export default function POSScreen() {
       // card, mobile money, bank transfer and tap are only requested at this point: the customer has not paid yet
       const waiting = result.tapSessionId ? 'tap' : payMethod !== 'cash' ? 'payment' : undefined;
       let zra: string | undefined;
-      if (zraActive && result.receipt?.id && !result.tapSessionId) {
+      if (isZambia() && zraActive && result.receipt?.id && !result.tapSessionId) {
         try {
           const items = cart.map(i => JSON.stringify({
             itemCd: i.product.sku, itemClsCd: '5020230602', itemNm: i.product.name, barcode: i.product.barcode || i.product.sku,
@@ -595,7 +596,7 @@ export default function POSScreen() {
               <Text style={s.unkTitle}>No product has this code yet</Text>
               <Text style={s.unkCode}>{unknownCode}</Text>
             </View>
-            <TouchableOpacity onPress={() => setUnknownCode(null)}><Ionicons name="close" size={24} color="#0F172A" /></TouchableOpacity>
+            <TouchableOpacity onPress={() => setUnknownCode(null)}><Ionicons name="close" size={24} color="#17243B" /></TouchableOpacity>
           </View>
           <Text style={s.unkHelp}>Pick the product it is. Choose "Add and remember" and the next scan of this pack finds it at once.</Text>
           <TextInput style={[s.searchInput, { margin: 12 }]} value={pickText} onChangeText={setPickText} placeholder="Type part of the product name" placeholderTextColor="#94A3B8" />
@@ -623,11 +624,11 @@ export default function POSScreen() {
 
 const s = StyleSheet.create({
   unkHead: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: Platform.OS === 'ios' ? 52 : 20, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  unkTitle: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  unkTitle: { fontSize: 16, fontWeight: '800', color: '#17243B' },
   unkCode: { fontSize: 13, color: '#64748B', marginTop: 2 },
   unkHelp: { fontSize: 13, color: '#334155', padding: 14, paddingBottom: 0, lineHeight: 19 },
   unkRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  unkName: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  unkName: { fontSize: 14, fontWeight: '700', color: '#17243B' },
   unkSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   unkBtnGhost: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1' },
   unkBtnGhostTxt: { fontSize: 12, fontWeight: '700', color: '#334155' },
@@ -637,7 +638,7 @@ const s = StyleSheet.create({
   empty: { color: '#94A3B8', textAlign: 'center', padding: 40, fontSize: 14 },
 
   searchBar: { flexDirection: 'row', paddingHorizontal: 12, paddingVertical: 10, gap: 10, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  searchInput: { flex: 1, backgroundColor: '#F1F5F9', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0F172A' },
+  searchInput: { flex: 1, backgroundColor: '#F1F5F9', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#17243B' },
   scanBtn: { width: 42, height: 42, borderRadius: 10, backgroundColor: NAVY, alignItems: 'center', justifyContent: 'center' },
   cartBtn: { backgroundColor: NAVY, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8, alignItems: 'center' },
   cartBtnTxt: { color: '#fff', fontSize: 12, fontWeight: '600' },
@@ -654,8 +655,8 @@ const s = StyleSheet.create({
   productCardDisabled: { opacity: 0.5 },
   productCardChosen: { borderWidth: 2, borderColor: NAVY, padding: 12 },
   productIcon: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#EEF2FF', justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
-  productIconTxt: { fontSize: 18, fontWeight: '700', color: '#4F46E5' },
-  productName: { fontSize: 13, fontWeight: '600', color: '#0F172A', marginBottom: 4 },
+  productIconTxt: { fontSize: 18, fontWeight: '700', color: '#1565C0' },
+  productName: { fontSize: 13, fontWeight: '600', color: '#17243B', marginBottom: 4 },
   productPrice: { fontSize: 15, fontWeight: '800', color: NAVY },
   productStock: { fontSize: 11, color: '#64748B', marginTop: 3 },
   inCartBadge: { position: 'absolute', top: 8, right: 8, width: 22, height: 22, borderRadius: 11, backgroundColor: GOLD, justifyContent: 'center', alignItems: 'center' },
@@ -666,18 +667,18 @@ const s = StyleSheet.create({
   cartClose: { fontSize: 20, color: '#64748B', padding: 4 },
 
   cartItem: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: 12, padding: 14, marginHorizontal: 16 },
-  cartItemName: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  cartItemName: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   cartItemPrice: { fontSize: 12, color: '#64748B', marginTop: 2 },
   cartItemTotal: { fontSize: 14, fontWeight: '700', color: NAVY, marginLeft: 10 },
   qtyRow: { width: 138, marginHorizontal: 10 },
   qtyBtn: { width: 30, height: 30, borderRadius: 15, borderWidth: 1, borderColor: '#CBD5E1', justifyContent: 'center', alignItems: 'center' },
   qtyBtnTxt: { fontSize: 18, color: NAVY, lineHeight: 22 },
-  qtyTxt: { fontSize: 16, fontWeight: '700', color: '#0F172A', minWidth: 20, textAlign: 'center' },
+  qtyTxt: { fontSize: 16, fontWeight: '700', color: '#17243B', minWidth: 20, textAlign: 'center' },
 
   summaryCard: { backgroundColor: '#fff', borderRadius: 12, marginHorizontal: 16, marginTop: 16, padding: 16 },
   summaryRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
   summaryLabel: { fontSize: 14, color: '#64748B' },
-  summaryAmt: { fontSize: 14, color: '#0F172A', fontWeight: '600' },
+  summaryAmt: { fontSize: 14, color: '#17243B', fontWeight: '600' },
   totalRow: { borderTopWidth: 1, borderTopColor: '#E2E8F0', marginTop: 6, paddingTop: 12 },
   totalLabel: { fontSize: 16, fontWeight: '800', color: NAVY },
   totalAmt: { fontSize: 18, fontWeight: '900', color: NAVY },
@@ -692,7 +693,7 @@ const s = StyleSheet.create({
   payTotalLabel: { color: 'rgba(255,255,255,0.7)', fontSize: 14 },
   payTotalAmt: { color: '#fff', fontSize: 32, fontWeight: '900', marginTop: 4 },
   paySection: { fontSize: 13, fontWeight: '700', color: '#334155', marginBottom: 10 },
-  payInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, fontSize: 18, fontWeight: '700', color: '#0F172A', borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 16 },
+  payInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 14, fontSize: 18, fontWeight: '700', color: '#17243B', borderWidth: 1, borderColor: '#E2E8F0', marginBottom: 16 },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   methodThird: { flexGrow: 1, flexBasis: '30%' },
   hint: { fontSize: 11, color: NAVY, marginTop: 2 },
@@ -716,7 +717,7 @@ const s = StyleSheet.create({
   receiptCard: { backgroundColor: '#fff', borderRadius: 20, margin: 16, marginTop: 32, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 10, elevation: 5 },
   coBlock: { alignItems: 'center', paddingBottom: 12, marginBottom: 10, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
   coLogo: { width: 120, height: 48, marginBottom: 6 },
-  coName: { fontSize: 15, fontWeight: '700', color: '#0F172A', textAlign: 'center' },
+  coName: { fontSize: 15, fontWeight: '700', color: '#17243B', textAlign: 'center' },
   coLine: { fontSize: 11, color: '#64748B', textAlign: 'center', marginTop: 1 },
   receiptHeader: { backgroundColor: GREEN, padding: 28, alignItems: 'center' },
   receiptTick: { fontSize: 36, color: '#fff' },
@@ -726,7 +727,7 @@ const s = StyleSheet.create({
   receiptRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 },
   receiptItem: { fontSize: 13, color: '#334155' },
   receiptLabel: { fontSize: 13, color: '#64748B' },
-  receiptAmt: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
+  receiptAmt: { fontSize: 13, fontWeight: '600', color: '#17243B' },
   receiptTotal: { fontSize: 16, fontWeight: '800', color: NAVY },
   divider: { height: 1, backgroundColor: '#E2E8F0', marginVertical: 10 },
   newSaleBtn: { backgroundColor: NAVY, borderRadius: 14, margin: 16, paddingVertical: 16, alignItems: 'center' },

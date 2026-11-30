@@ -1,33 +1,33 @@
-// Design tokens: the SAME look as the web application (erp_frontend src/index.css): light slate surfaces, one blue primary (the blue of the
-// N logo, hsl 221 83% 53%), Inter for type, slate neutrals and the web's radius. Every screen pulls from here rather than inventing hex values.
-//
-// `navy` and `amber`/`amberLight` are kept as names because ~60 places use them: navy is now the PRIMARY blue (buttons, active states, avatars),
-// amberLight/amber are the logo's sky blue and a warning amber. Prefer `primary`, `accent` and `warning` in new code.
+// Design tokens: the same brand as the website's landing page: navy #002060, blue #1565C0, gold #FFC329 on a pale #F5F8FC ground.
+// `navy` and `amber`/`amberLight` are kept as names because many places use them. Prefer `primary`, `accent`, `gold` and `warning` in new code.
 export const COLORS = {
-  primary: '#2563EB',      // web --primary
-  primaryDark: '#1D4ED8',  // pressed / on-light text emphasis
-  primarySoft: '#EFF6FF',  // tinted background for selected rows and chips
-  accent: '#0EA5E9',       // the lighter blue of the logo gradient, for small accents
-  navy: '#2563EB',         // legacy name: now the primary blue
-  navyLight: '#EFF6FF',    // legacy name: now the soft tint
+  primary: '#002060',      // web --primary
+  primaryDark: '#001338',  // pressed / on-light text emphasis
+  primarySoft: '#EAF1FC',  // tinted background for selected rows and chips
+  accent: '#1565C0',       // the lighter blue of the logo gradient, for small accents
+  navy: '#002060',         // legacy name: now the primary blue
+  navyLight: '#EAF1FC',    // legacy name: now the soft tint
   amber: '#D97706',        // warnings and "needs attention"
-  amberLight: '#0EA5E9',   // legacy name: now the accent blue
+  amberLight: '#1565C0',   // legacy name: now the accent blue
   warning: '#D97706',
-  ink: '#0F172A',          // web --foreground
-  subtle: '#64748B',       // web --muted-foreground
+  ink: '#17243B',          // web --foreground
+  subtle: '#52607A',       // web --muted-foreground
   faint: '#94A3B8',
-  border: '#E2E8F0',       // web --border
-  background: '#F8FAFC',   // web --background
+  border: '#E1E8F4',       // web --border
+  background: '#F5F8FC',   // web --background
   surface: '#FFFFFF',
-  surfaceMuted: '#F1F5F9',
+  surfaceMuted: '#EEF3FB',
   success: '#059669',
   successBg: '#ECFDF5',
   danger: '#DC2626',
   dangerBg: '#FEF2F2',
-  info: '#2563EB',
-  infoBg: '#EFF6FF',
+  info: '#1565C0',
+  infoBg: '#EAF1FC',
   violet: '#7C3AED',
   violetBg: '#F5F3FF',
+  // the landing page's gold: the one main action on a screen, with navy writing on it
+  gold: '#FFC329',
+  goldInk: '#0A1633',
 } as const;
 
 // Font family names as registered by useFonts() in App.tsx (Inter, the web application's font).

@@ -1,3 +1,4 @@
+import { cur } from '../lib/region';
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, TextInput, ActivityIndicator, StyleSheet, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -7,7 +8,7 @@ import { gql } from '../api/graphql';
 import { pendingSales, sync } from '../offline/outbox';
 import { COLORS, FONT, RADIUS } from '../theme';
 
-const fmt = (n: any) => `K${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
+const fmt = (n: any) => `${cur()}${Number(n ?? 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
 /**
  * The till bar, the same one the web point of sale shows (erp_frontend src/pages/pos/PosShiftBar.tsx): open a till with an opening float,

@@ -6,7 +6,7 @@ const COLORS: Record<string, { bg: string; text: string }> = {
   pending:    { bg: '#FEF3C7', text: '#D97706' },
   approved:   { bg: '#D1FAE5', text: '#059669' },
   paid:       { bg: '#D1FAE5', text: '#059669' },
-  sent:       { bg: '#DBEAFE', text: '#2563EB' },
+  sent:       { bg: '#DBEAFE', text: '#1565C0' },
   overdue:    { bg: '#FEE2E2', text: '#DC2626' },
   rejected:   { bg: '#FEE2E2', text: '#DC2626' },
   cancelled:  { bg: '#F1F5F9', text: '#64748B' },
@@ -16,7 +16,7 @@ const COLORS: Record<string, { bg: string; text: string }> = {
   calculated: { bg: '#EDE9FE', text: '#7C3AED' },
   posted:     { bg: '#D1FAE5', text: '#059669' },
   void:       { bg: '#F1F5F9', text: '#64748B' },
-  open:       { bg: '#DBEAFE', text: '#2563EB' },
+  open:       { bg: '#DBEAFE', text: '#1565C0' },
   received:   { bg: '#D1FAE5', text: '#059669' },
   partial:    { bg: '#FEF3C7', text: '#D97706' },
 };

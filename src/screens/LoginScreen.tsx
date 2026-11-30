@@ -109,10 +109,6 @@ export default function LoginScreen({ navigation }: any) {
 
   return (
     <View style={s.root}>
-      {/* Ledger-rule texture on the dark ground - same technique as the
-          web landing page hero, so the brand reads as one product across
-          both apps instead of a generic gradient-blob login screen. */}
-
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={[s.container, { paddingTop: Math.max(56, insets.top + 24), paddingBottom: 24 + insets.bottom }]} keyboardShouldPersistTaps="handled">
           <View style={s.header}>
@@ -177,11 +173,11 @@ export default function LoginScreen({ navigation }: any) {
 
             <TouchableOpacity style={s.btn} onPress={handleLogin} disabled={loading} activeOpacity={0.85}>
               {loading
-                ? <ActivityIndicator color="#fff" />
+                ? <ActivityIndicator color={COLORS.goldInk} />
                 : (
                   <>
                     <Text style={s.btnText}>{viaLekisa ? 'Sign in with Lekisa' : 'Sign In'}</Text>
-                    <Ionicons name="arrow-forward" size={16} color="#fff" />
+                    <Ionicons name="arrow-forward" size={16} color={COLORS.goldInk} />
                   </>
                 )}
             </TouchableOpacity>
@@ -205,10 +201,11 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: COLORS.background },
 
   container: { flexGrow: 1, justifyContent: 'center', padding: 24, paddingTop: 72 },
-  header: { alignItems: 'center', marginBottom: 36 },
-  logo: { width: 84, height: 84, marginBottom: 12 },
-  brand: { fontSize: 24, color: COLORS.ink, fontFamily: FONT.display },
-  tagline: { fontSize: 14, color: COLORS.subtle, marginTop: 6, fontFamily: FONT.bodyRegular },
+  // the website's navy panel, holding the logo
+  header: { alignItems: 'center', marginBottom: 20, backgroundColor: COLORS.primary, borderRadius: RADIUS.xl, paddingVertical: 24, paddingHorizontal: 16, borderBottomWidth: 4, borderBottomColor: COLORS.gold },
+  logo: { width: 72, height: 72, marginBottom: 10, backgroundColor: '#FFFFFF', borderRadius: 16 },
+  brand: { fontSize: 24, color: '#FFFFFF', fontFamily: FONT.display },
+  tagline: { fontSize: 14, color: '#CFE0FF', marginTop: 6, fontFamily: FONT.bodyRegular },
 
   card: {
     backgroundColor: COLORS.surface, borderRadius: RADIUS.xl, padding: 24,
@@ -227,10 +224,10 @@ const s = StyleSheet.create({
   lekisaText: { color: '#C2410C', fontSize: 14, fontFamily: FONT.heading },
   inputFocused: { borderColor: COLORS.navy, backgroundColor: COLORS.surface },
   btn: {
-    marginTop: 26, backgroundColor: COLORS.navy, borderRadius: RADIUS.md,
+    marginTop: 26, backgroundColor: COLORS.gold, borderRadius: RADIUS.pill,
     paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  btnText: { color: '#fff', fontSize: 16, fontFamily: FONT.heading },
+  btnText: { color: COLORS.goldInk, fontSize: 16, fontFamily: FONT.displaySemibold },
 
   switchLink: { marginTop: 24, alignItems: 'center' },
   switchText: { color: COLORS.subtle, fontSize: 13, fontFamily: FONT.bodyRegular },

@@ -1,3 +1,4 @@
+import { getCurrency, isZambia } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,11 +16,11 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = (n: any) =>
-  new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(Number(n ?? 0));
+  new Intl.NumberFormat('en-ZM', { style: 'currency', currency: getCurrency() }).format(Number(n ?? 0));
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -172,7 +173,7 @@ function VatReturnsTab({ tenantId }: { tenantId: string }) {
         <Ionicons name="globe-outline" size={32} color="#94A3B8" style={{ marginBottom: 12 }} />
         <Text style={[s.main, { textAlign: 'center', marginBottom: 8 }]}>VAT Returns managed on web portal</Text>
         <Text style={[s.sub, { textAlign: 'center' }]}>
-          Please use the ERP web application to create, review, and submit VAT returns to ZRA.
+          Please use the ERP web application to create and review VAT returns.
         </Text>
       </View>
     </ScrollView>
@@ -319,7 +320,7 @@ export default function TaxHubScreen() {
   const { tenant } = useAuth();
   const tenantId = tenant?.id || '';
   const [picked, setTab] = useState('overview');
-  const { tabs, tab } = useAllowedTabs('tax_hub', TABS, picked);
+  const { tabs, tab } = useAllowedTabs('tax_hub', TABS.filter(t => t.key !== 'einvoice' || isZambia()), picked);
   return (
     <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
       <ModuleTabs tabs={tabs} active={tab} onChange={setTab} />
@@ -338,7 +339,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -348,7 +349,7 @@ const s = StyleSheet.create({
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A', flex: 1, textAlign: 'right' },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B', flex: 1, textAlign: 'right' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: NAVY },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
@@ -357,7 +358,7 @@ const s = StyleSheet.create({
   summaryLabel: { fontSize: 11, color: '#64748B', marginBottom: 4 },
   summaryValue: { fontSize: 15, fontWeight: '800', color: NAVY },
   defaultBadge: { backgroundColor: '#EEF2FF', borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2 },
-  defaultBadgeTxt: { fontSize: 11, fontWeight: '700', color: '#4F46E5' },
+  defaultBadgeTxt: { fontSize: 11, fontWeight: '700', color: '#1565C0' },
   urgencyBar: { width: 4, borderRadius: 2, marginRight: 12, alignSelf: 'stretch' },
   urgencyLabel: { fontSize: 12, fontWeight: '700', marginBottom: 4 },
   zraCodeBox: { marginTop: 6, backgroundColor: '#F0FDF4', borderRadius: 6, padding: 6 },

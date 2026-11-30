@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 
 interface Tab { key: string; label: string; }
 

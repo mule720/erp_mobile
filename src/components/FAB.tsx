@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
 
-const NAVY = '#2563EB';
+const NAVY = '#1565C0';
 
 interface Props { onPress: () => void; label?: string; }
 

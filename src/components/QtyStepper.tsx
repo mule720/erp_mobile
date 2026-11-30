@@ -42,5 +42,5 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   btn: { width: 38, height: 38, borderRadius: 10, backgroundColor: COLORS.primary, alignItems: 'center', justifyContent: 'center' },
   sign: { fontSize: 20, lineHeight: 24, color: '#fff', fontWeight: '700' },
-  input: { flex: 1, minWidth: 44, height: 38, borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 10, textAlign: 'center', fontSize: 16, fontWeight: '800', color: '#0F172A', backgroundColor: '#fff', paddingVertical: 0 },
+  input: { flex: 1, minWidth: 44, height: 38, borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: 10, textAlign: 'center', fontSize: 16, fontWeight: '800', color: '#17243B', backgroundColor: '#fff', paddingVertical: 0 },
 });

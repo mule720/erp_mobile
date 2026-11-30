@@ -1,6 +1,8 @@
 // Who sees what: the same rules, in the same order, as the web side menu (Sidebar.tsx). This decides what the app
 // SHOWS. The server separately checks every request.
 
+import { isZambia } from './region';
+
 export type RoleGate = 'accountant' | 'hrAdmin' | 'payrollManager' | 'hrAdminOrPayrollManager';
 
 export interface MenuItem {
@@ -40,6 +42,7 @@ export function visibleMenu(menu: MenuItem[], platform: MenuItem, a: Access): Me
     return {
       ...item,
       children: item.children.filter((c) => {
+        if (c.href === '/tax/smart-invoice' && !isZambia()) return false;   // the Zambian tax office's e-invoicing
         if (c.codes?.length && effective.length > 0 && !c.codes.some((code) => has.has(code))) return false;
         if (c.label === 'Billing') return a.isAdmin || a.canManageOwnBilling;
         if (c.adminOnly) return a.isAdmin;

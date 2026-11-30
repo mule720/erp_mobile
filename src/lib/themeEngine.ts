@@ -42,6 +42,7 @@ const norm = (c: string) => {
 };
 
 const BG: Record<string, string> = {
+  '#F5F8FC': '#020617', '#EEF3FB': '#1E293B', '#EAF1FC': '#172554', '#E1E8F4': '#334155',
   '#FFFFFF': '#0F172A', '#F8FAFC': '#020617', '#E2E8F0': '#334155', '#334155': '#CBD5E1',
   '#EFF6FF': '#172554', '#DBEAFE': '#1E3A8A',
   '#FEE2E2': '#450A0A', '#FEF2F2': '#450A0A', '#FFF5F5': '#450A0A',
@@ -50,9 +51,11 @@ const BG: Record<string, string> = {
   '#EEF2FF': '#1E1B4B', '#EDE9FE': '#1E1B4B', '#F5F3FF': '#1E1B4B',
 };
 const BORDER: Record<string, string> = {
+  '#E1E8F4': '#1E293B', '#EEF3FB': '#1E293B',
   '#E2E8F0': '#1E293B', '#F1F5F9': '#1E293B', '#EEF2F7': '#1E293B', '#CBD5E1': '#334155', '#FDE68A': '#713F12', '#FFFFFF': '#0F172A',
 };
 const TEXT: Record<string, string> = {
+  '#17243B': '#F1F5F9', '#002060': '#93C5FD', '#001338': '#BFDBFE', '#52607A': '#94A3B8', '#1565C0': '#60A5FA', '#0B3C7E': '#93C5FD',
   '#0F172A': '#F1F5F9', '#111827': '#F1F5F9', '#1E293B': '#F1F5F9', '#334155': '#CBD5E1', '#475569': '#CBD5E1',
   '#2563EB': '#60A5FA', '#1D4ED8': '#93C5FD', '#B45309': '#FBBF24', '#92400E': '#FBBF24', '#4F46E5': '#818CF8', '#7C3AED': '#A78BFA',
   '#166534': '#4ADE80', '#047857': '#34D399',

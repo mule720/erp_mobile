@@ -1,3 +1,4 @@
+import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -14,8 +15,8 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 
 const TABS = [
   { key: 'company', label: 'Company' },
@@ -43,7 +44,7 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '', registrationNumber: '', taxNumber: '',
-    address: '', phone: '', email: '', currency: 'ZMW',
+    address: '', phone: '', email: '', currency: getCurrency(),
   });
 
   const load = useCallback(async () => {
@@ -59,7 +60,7 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
           address: t.address || '',
           phone: t.phone || '',
           email: t.email || '',
-          currency: 'ZMW',
+          currency: getCurrency(),
         });
       }
     } catch {} finally { setLoading(false); }
@@ -177,7 +178,7 @@ function UsersTab({ tenantId }: { tenantId: string }) {
             return (
               <View key={u.id} style={[s.row, i < users.length - 1 && s.border]}>
                 <View style={[s.avatar, { backgroundColor: u.isActive ? '#EFF6FF' : '#F1F5F9' }]}>
-                  <Text style={[s.avatarTxt, { color: u.isActive ? '#2563EB' : '#94A3B8' }]}>
+                  <Text style={[s.avatarTxt, { color: u.isActive ? '#1565C0' : '#94A3B8' }]}>
                     {name?.[0]?.toUpperCase() || '?'}
                   </Text>
                 </View>
@@ -383,7 +384,7 @@ function ChartOfAccountsTab({ tenantId }: { tenantId: string }) {
   };
 
   const TYPE_COLORS: Record<string, string> = {
-    asset: '#2563EB', liability: '#DC2626', equity: '#7C3AED', revenue: '#16A34A', expense: '#D97706',
+    asset: '#1565C0', liability: '#DC2626', equity: '#7C3AED', revenue: '#16A34A', expense: '#D97706',
   };
 
   const ACCOUNT_TYPES = [
@@ -489,7 +490,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -501,18 +502,18 @@ const s = StyleSheet.create({
   companyName: { fontSize: 20, fontWeight: '800', color: NAVY, marginBottom: 2 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A', flex: 1, textAlign: 'right', marginLeft: 8 },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B', flex: 1, textAlign: 'right', marginLeft: 8 },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: NAVY },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
   toggleBtn: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, borderWidth: 1, borderColor: '#CBD5E1' },
   toggleBtnTxt: { fontSize: 11, color: '#64748B', fontWeight: '600' },
   permBadge: { backgroundColor: '#EFF6FF', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  permBadgeTxt: { fontSize: 11, color: '#2563EB', fontWeight: '700' },
+  permBadgeTxt: { fontSize: 11, color: '#1565C0', fontWeight: '700' },
   permSheet: { backgroundColor: '#fff', borderTopLeftRadius: 16, borderTopRightRadius: 16, padding: 16, borderTopWidth: 1, borderTopColor: '#E2E8F0', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: '#E2E8F0' },
   chipTxt: { fontSize: 13, fontWeight: '600', color: '#334155' },
   typeDot: { width: 10, height: 10, borderRadius: 5, marginRight: 12 },
   searchWrap: { paddingHorizontal: 16, paddingVertical: 10 },
-  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0F172A', borderWidth: 1, borderColor: '#E2E8F0' },
+  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#17243B', borderWidth: 1, borderColor: '#E2E8F0' },
 });

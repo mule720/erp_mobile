@@ -1,3 +1,4 @@
+import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -15,11 +16,11 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = (n: any) =>
-  new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW' }).format(Number(n ?? 0));
+  new Intl.NumberFormat('en-ZM', { style: 'currency', currency: getCurrency() }).format(Number(n ?? 0));
 
 const TABS = [
   { key: 'register', label: 'Asset Register' },
@@ -167,15 +168,15 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
         <Field label="Location" value={form.location} onChangeText={v => setForm(f => ({ ...f, location: v }))} />
         <Section title="Financials" />
         <Field label="Purchase Date" value={form.purchaseDate} onChangeText={v => setForm(f => ({ ...f, purchaseDate: v }))} placeholder="YYYY-MM-DD" required />
-        <Field label="Purchase Price (ZMW)" value={form.purchasePrice} onChangeText={v => setForm(f => ({ ...f, purchasePrice: v }))} keyboardType="decimal-pad" />
+        <Field label={`Purchase Price (${getCurrency()})`} value={form.purchasePrice} onChangeText={v => setForm(f => ({ ...f, purchasePrice: v }))} keyboardType="decimal-pad" />
         <Field label="Useful Life (years)" value={form.usefulLife} onChangeText={v => setForm(f => ({ ...f, usefulLife: v }))} keyboardType="numeric" />
-        <Field label="Residual Value (ZMW)" value={form.residualValue} onChangeText={v => setForm(f => ({ ...f, residualValue: v }))} keyboardType="decimal-pad" />
+        <Field label={`Residual Value (${getCurrency()})`} value={form.residualValue} onChangeText={v => setForm(f => ({ ...f, residualValue: v }))} keyboardType="decimal-pad" />
         <SelectField label="Depreciation Method" value={form.depreciationMethod} onChange={v => setForm(f => ({ ...f, depreciationMethod: v }))} options={[{ label: 'Straight Line', value: 'straight_line' }, { label: 'Reducing Balance', value: 'reducing_balance' }]} />
       </FormModal>
 
       <FormModal visible={showDispose} title="Dispose Asset" onClose={() => setShowDispose(false)} onSubmit={disposeAsset} submitting={saving} submitLabel="Dispose">
         <Field label="Disposal Date" value={disposeForm.disposalDate} onChangeText={v => setDisposeForm(f => ({ ...f, disposalDate: v }))} required placeholder="YYYY-MM-DD" />
-        <Field label="Disposal Value (ZMW)" value={disposeForm.disposalValue} onChangeText={v => setDisposeForm(f => ({ ...f, disposalValue: v }))} keyboardType="decimal-pad" />
+        <Field label={`Disposal Value (${getCurrency()})`} value={disposeForm.disposalValue} onChangeText={v => setDisposeForm(f => ({ ...f, disposalValue: v }))} keyboardType="decimal-pad" />
       </FormModal>
     </View>
   );
@@ -411,7 +412,7 @@ function MaintenanceTab({ tenantId }: { tenantId: string }) {
         <Field label="Maintenance Type" value={form.maintenanceType} onChangeText={v => setForm(f => ({ ...f, maintenanceType: v }))} placeholder="e.g. Servicing, Repair" required />
         <Field label="Scheduled Date" value={form.scheduledDate} onChangeText={v => setForm(f => ({ ...f, scheduledDate: v }))} placeholder="YYYY-MM-DD" />
         <Field label="Description" value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} multiline />
-        <Field label="Estimated Cost (ZMW)" value={form.estimatedCost} onChangeText={v => setForm(f => ({ ...f, estimatedCost: v }))} keyboardType="decimal-pad" />
+        <Field label={`Estimated Cost (${getCurrency()})`} value={form.estimatedCost} onChangeText={v => setForm(f => ({ ...f, estimatedCost: v }))} keyboardType="decimal-pad" />
       </FormModal>
     </View>
   );
@@ -440,7 +441,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -450,7 +451,7 @@ const s = StyleSheet.create({
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A', flex: 1, textAlign: 'right' },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B', flex: 1, textAlign: 'right' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: NAVY },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },

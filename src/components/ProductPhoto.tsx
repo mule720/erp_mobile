@@ -54,5 +54,5 @@ export default function ProductPhoto({ tenantId, productId, name, hasPhoto, imag
 const s = StyleSheet.create({
   box: { width: '100%', aspectRatio: 4 / 3, borderRadius: 10, backgroundColor: '#EEF2FF', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', marginBottom: 8 },
   image: { width: '100%', height: '100%' },
-  letter: { fontSize: 30, fontWeight: '700', color: '#4F46E5' },
+  letter: { fontSize: 30, fontWeight: '700', color: '#1565C0' },
 });

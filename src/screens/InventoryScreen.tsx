@@ -1,3 +1,4 @@
+import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import { StockCountTab } from './SupplyChainScreen';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -16,10 +17,10 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const today = () => new Date().toISOString().slice(0, 10);
-const fmt = (n: any, cur = 'ZMW') =>
+const fmt = (n: any, cur = getCurrency()) =>
   new Intl.NumberFormat('en-ZM', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(Number(n ?? 0));
 
 const TABS = [
@@ -344,7 +345,7 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
 
 /* ─────────────────────────── STOCK MOVEMENTS ─────────────────────────── */
 const MOVEMENT_FILTERS = ['All', 'In', 'Out', 'Adjustment'];
-const MOVEMENT_COLORS: Record<string, string> = { in: '#16A34A', out: '#DC2626', adjustment: '#2563EB', transfer: '#9333EA' };
+const MOVEMENT_COLORS: Record<string, string> = { in: '#16A34A', out: '#DC2626', adjustment: '#1565C0', transfer: '#9333EA' };
 const MOVEMENT_ICONS: Record<string, string> = { in: '↑', out: '↓', adjustment: '⇄', transfer: '→' };
 
 function StockTab({ tenantId }: { tenantId: string }) {
@@ -653,7 +654,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -663,12 +664,12 @@ const s = StyleSheet.create({
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A', flex: 1, textAlign: 'right' },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B', flex: 1, textAlign: 'right' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: NAVY },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
   searchWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
-  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0F172A', borderWidth: 1, borderColor: '#E2E8F0' },
+  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#17243B', borderWidth: 1, borderColor: '#E2E8F0' },
   chipRow: { paddingVertical: 6, flexGrow: 0 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#fff' },
   chipActive: { backgroundColor: NAVY, borderColor: NAVY },

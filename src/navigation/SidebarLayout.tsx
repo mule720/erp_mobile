@@ -44,7 +44,7 @@ import AccountantsScreen from '../screens/AccountantsScreen';
 import { MODULE_GROUPS } from '../lib/webPages';
 
 const NAVY = COLORS.navy;
-const GOLD = COLORS.amberLight;
+const GOLD = COLORS.gold;
 const SIDEBAR_W = 280;
 
 interface NavItem {
@@ -246,7 +246,7 @@ export default function SidebarLayout() {
                 onPress={() => navigate(item.key)}
                 activeOpacity={0.7}
               >
-                <Ionicons name={item.icon} size={18} color={isActive ? NAVY : '#64748B'} style={s.navIcon} />
+                <Ionicons name={item.icon} size={18} color={isActive ? '#FFFFFF' : '#BFD4FF'} style={s.navIcon} />
                 <Text style={[s.navLabel, isActive && s.navLabelA]}>{item.label}</Text>
                 {isActive && <View style={s.activeDot} />}
               </TouchableOpacity>
@@ -279,7 +279,7 @@ export default function SidebarLayout() {
                 <Text style={s.avText}>{user?.firstName?.[0]?.toUpperCase() || 'U'}</Text>
               </View>
               <View style={{ marginLeft: 12 }}>
-                <Text style={{ fontSize: 14, fontWeight: '700', color: '#0F172A' }}>{user?.firstName} {user?.lastName}</Text>
+                <Text style={{ fontSize: 14, fontWeight: '700', color: '#17243B' }}>{user?.firstName} {user?.lastName}</Text>
                 <Text style={{ fontSize: 12, color: '#64748B' }}>{user?.email}</Text>
                 <Text style={{ fontSize: 11, color: '#94A3B8', marginTop: 1 }}>{tenant?.name}</Text>
               </View>
@@ -330,7 +330,7 @@ const s = StyleSheet.create({
   iconBtn: { padding: 10 },
   ham: { gap: 4 },
   line: { height: 2, width: 22, backgroundColor: '#334155', borderRadius: 2 },
-  pageTitle: { flex: 1, fontSize: 16, fontFamily: FONT.heading, color: '#0F172A', marginLeft: 10 },
+  pageTitle: { flex: 1, fontSize: 16, fontFamily: FONT.heading, color: '#17243B', marginLeft: 10 },
   avatarBtn: { padding: 4 },
   avCircle: { width: 34, height: 34, borderRadius: 17, backgroundColor: NAVY, justifyContent: 'center', alignItems: 'center' },
   avText: { color: '#fff', fontSize: 13, fontFamily: FONT.heading },
@@ -339,27 +339,27 @@ const s = StyleSheet.create({
 
   drawer: {
     position: 'absolute', top: 0, left: 0, bottom: 0, width: SIDEBAR_W,
-    backgroundColor: '#fff', zIndex: 30,
+    backgroundColor: COLORS.primary, zIndex: 30,
     shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 16, elevation: 20,
-    borderRightWidth: 1, borderRightColor: '#E2E8F0',
+    borderRightWidth: 1, borderRightColor: '#1B3A80',
   },
   brand: {
-    backgroundColor: COLORS.surface, flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: COLORS.border,
+    backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: '#1B3A80',
   },
-  logo: { width: 34, height: 34 },
-  brandName: { color: COLORS.ink, fontSize: 14, fontFamily: FONT.display },
-  brandOrg: { color: COLORS.subtle, fontSize: 11, marginTop: 1, fontFamily: FONT.bodyRegular },
+  logo: { width: 34, height: 34, backgroundColor: '#FFFFFF', borderRadius: 8 },
+  brandName: { color: '#FFFFFF', fontSize: 14, fontFamily: FONT.display },
+  brandOrg: { color: '#BFD4FF', fontSize: 11, marginTop: 1, fontFamily: FONT.bodyRegular },
 
   navItem: {
     flexDirection: 'row', alignItems: 'center',
     marginHorizontal: 8, paddingHorizontal: 12, paddingVertical: 11,
     borderRadius: RADIUS.sm, position: 'relative',
   },
-  navActive: { backgroundColor: '#EFF6FF' },
+  navActive: { backgroundColor: COLORS.accent },
   navIcon: { width: 26 },
-  navLabel: { fontSize: 14, color: '#334155', fontFamily: FONT.bodyRegular, flex: 1 },
-  navLabelA: { color: NAVY, fontFamily: FONT.heading },
+  navLabel: { fontSize: 14, color: '#DBE7FF', fontFamily: FONT.bodyRegular, flex: 1 },
+  navLabelA: { color: '#FFFFFF', fontFamily: FONT.heading },
   activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: GOLD },
 
   footer: {
@@ -369,7 +369,7 @@ const s = StyleSheet.create({
   },
   footerAv: { width: 34, height: 34, borderRadius: 17, backgroundColor: NAVY + '1A', justifyContent: 'center', alignItems: 'center' },
   footerAvTxt: { fontSize: 13, fontFamily: FONT.heading, color: NAVY },
-  footerName: { fontSize: 13, fontFamily: FONT.heading, color: '#0F172A' },
+  footerName: { fontSize: 13, fontFamily: FONT.heading, color: '#17243B' },
   footerEmail: { fontSize: 11, color: '#94A3B8', marginTop: 1, fontFamily: FONT.bodyRegular },
 
   profileOverlay: { flex: 1 },

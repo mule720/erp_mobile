@@ -1,4 +1,5 @@
 // The strip that says when the phone is offline or sales are waiting, keeps trying to send them, and lists them.
+import { getCurrency } from '../lib/region';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, AppState, Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -8,7 +9,7 @@ import { NetState, netState, subscribeNet } from './net';
 import { PendingSale, pendingSales, removeSale, retrySale, subscribeOutbox, sync } from './outbox';
 
 const RETRY_MS = 20_000;
-const money = (v: string) => `ZMW ${Number(v).toFixed(2)}`;
+const money = (v: string) => `${getCurrency()} ${Number(v).toFixed(2)}`;
 const when = (v: string | number) => new Date(v).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 export default function OfflineBar() {
@@ -58,7 +59,7 @@ export default function OfflineBar() {
   if (!net.online) parts.push(net.savedFrom ? `Offline · showing data saved ${when(net.savedFrom)}` : 'Offline');
   if (waiting) parts.push(`${waiting} sale${waiting > 1 ? 's' : ''} waiting to send`);
   if (attention) parts.push(`${attention} need${attention > 1 ? '' : 's'} attention`);
-  const colour = broken || attention ? '#B91C1C' : net.online ? '#1D4ED8' : '#B45309';
+  const colour = broken || attention ? '#B91C1C' : net.online ? '#0B3C7E' : '#B45309';
 
   const owner = { tenantId, userId };
   const confirmRemove = (sale: PendingSale) => {
@@ -116,14 +117,14 @@ const s = StyleSheet.create({
   barTxt: { flex: 1, color: '#fff', fontSize: 12, fontWeight: '700' },
   barLink: { color: '#fff', fontSize: 12, fontWeight: '800', textDecorationLine: 'underline' },
   head: { flexDirection: 'row', alignItems: 'center', padding: 16, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
-  title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#0F172A' },
+  title: { flex: 1, fontSize: 18, fontWeight: '800', color: '#17243B' },
   close: { fontSize: 20, color: '#64748B', padding: 4 },
   help: { fontSize: 13, color: '#334155', lineHeight: 19, marginBottom: 14 },
   card: { backgroundColor: '#fff', borderRadius: 12, padding: 14, marginBottom: 10 },
-  amount: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  amount: { fontSize: 16, fontWeight: '800', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   state: { fontSize: 12, color: '#B45309', marginTop: 6, fontWeight: '600' },
-  btn: { backgroundColor: '#2563EB', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10 },
+  btn: { backgroundColor: '#1565C0', borderRadius: 8, paddingHorizontal: 16, paddingVertical: 10 },
   btnTxt: { color: '#fff', fontWeight: '700', fontSize: 13 },
   ghost: { borderRadius: 8, borderWidth: 1, borderColor: '#CBD5E1', paddingHorizontal: 16, paddingVertical: 10 },
   ghostTxt: { color: '#B91C1C', fontWeight: '700', fontSize: 13 },

@@ -1,3 +1,4 @@
+import { currencyChoices, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -14,10 +15,10 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const today = () => new Date().toISOString().slice(0, 10);
-const fmt = (n: any, cur = 'ZMW') =>
+const fmt = (n: any, cur = getCurrency()) =>
   new Intl.NumberFormat('en-ZM', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(Number(n ?? 0));
 
 const TABS = [
@@ -558,7 +559,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
   const [loading, setLoading] = useState(true);
   const [showCreateRun, setShowCreateRun] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [runForm, setRunForm] = useState({ period: '', currency: 'ZMW' });
+  const [runForm, setRunForm] = useState({ period: '', currency: getCurrency() });
 
   const load = useCallback(async () => {
     try {
@@ -585,7 +586,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
       await gql<any>(`mutation($t:UUID!,$p:String!,$c:String){createPayrollRun(tenantId:$t,period:$p,currency:$c){ok error}}`,
         { t: tenantId, p: runForm.period, c: runForm.currency });
       setShowCreateRun(false);
-      setRunForm({ period: '', currency: 'ZMW' });
+      setRunForm({ period: '', currency: getCurrency() });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -686,7 +687,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
       <FormModal visible={showCreateRun} title="New Payroll Run" onClose={() => setShowCreateRun(false)} onSubmit={createRun} submitting={saving}>
         <Field label="Period" value={runForm.period} onChangeText={v => setRunForm(f => ({ ...f, period: v }))} placeholder="e.g. 2026-08" required />
         <SelectField label="Currency" value={runForm.currency} onChange={v => setRunForm(f => ({ ...f, currency: v }))}
-          options={[{ label: 'ZMW', value: 'ZMW' }, { label: 'USD', value: 'USD' }]} />
+          options={currencyChoices()} />
       </FormModal>
 
       {/* Payslip detail modal */}
@@ -1020,7 +1021,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -1036,12 +1037,12 @@ const s = StyleSheet.create({
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: NAVY },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },
   searchWrap: { paddingHorizontal: 16, paddingTop: 10, paddingBottom: 4 },
-  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0F172A', borderWidth: 1, borderColor: '#E2E8F0' },
+  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#17243B', borderWidth: 1, borderColor: '#E2E8F0' },
   chipRow: { paddingVertical: 6, flexGrow: 0 },
   chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, borderWidth: 1, borderColor: '#E2E8F0', backgroundColor: '#fff' },
   chipActive: { backgroundColor: NAVY, borderColor: NAVY },

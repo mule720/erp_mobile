@@ -4,7 +4,7 @@ import {
   StyleSheet, KeyboardAvoidingView, Platform,
 } from 'react-native';
 
-const NAVY = '#2563EB';
+const NAVY = '#1565C0';
 
 interface Props {
   visible: boolean;

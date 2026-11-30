@@ -10,6 +10,9 @@ import { gql } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { COLORS, FONT, RADIUS, SHADOW } from '../theme';
 import ModulePicker from '../components/ModulePicker';
+import SetupGuide from '../components/SetupGuide';
+import PickField from '../components/PickField';
+import { COUNTRIES } from '../lib/countries';
 
 // mobilePlans is a query only this app calls - it returns the two base
 // plans, Sell (point of sale and inventory) and Books (accounting). It is deliberately NOT the same
@@ -31,8 +34,8 @@ const SIMPLE_REGISTER = `
 `;
 
 const SETUP_COMPANY = `
-  mutation($companyName: String!, $plan: String, $startTrial: Boolean, $cycle: String, $modules: [String]) {
-    setupCompany(companyName: $companyName, plan: $plan, startTrial: $startTrial, billingCycle: $cycle, modules: $modules) {
+  mutation($companyName: String!, $country: String, $plan: String, $startTrial: Boolean, $cycle: String, $modules: [String]) {
+    setupCompany(companyName: $companyName, country: $country, plan: $plan, startTrial: $startTrial, billingCycle: $cycle, modules: $modules) {
       ok error
       auth {
         token refreshToken
@@ -54,11 +57,11 @@ const modulesOf = (raw: any): string[] => {
 };
 
 const FIELDS: Array<{ key: string; label: string; placeholder: string; icon: keyof typeof Ionicons.glyphMap; keyboardType?: any; secure?: boolean; autoCapitalize?: any }> = [
-  { key: 'companyName', label: 'Shop / Business Name', placeholder: "Chanda's Store", icon: 'storefront-outline', autoCapitalize: 'words' },
-  { key: 'firstName', label: 'First Name', placeholder: 'Chanda', icon: 'person-outline', autoCapitalize: 'words' },
-  { key: 'lastName', label: 'Last Name', placeholder: 'Mwale', icon: 'person-outline', autoCapitalize: 'words' },
+  { key: 'companyName', label: 'Shop / Business Name', placeholder: 'Your shop name', icon: 'storefront-outline', autoCapitalize: 'words' },
+  { key: 'firstName', label: 'First Name', placeholder: 'First name', icon: 'person-outline', autoCapitalize: 'words' },
+  { key: 'lastName', label: 'Last Name', placeholder: 'Last name', icon: 'person-outline', autoCapitalize: 'words' },
   { key: 'email', label: 'Email', placeholder: 'you@shop.com', icon: 'mail-outline', keyboardType: 'email-address', autoCapitalize: 'none' },
-  { key: 'phone', label: 'Phone Number', placeholder: '+260 97 1234567', icon: 'call-outline', keyboardType: 'phone-pad' },
+  { key: 'phone', label: 'Phone Number', placeholder: 'With your country code', icon: 'call-outline', keyboardType: 'phone-pad' },
   { key: 'password', label: 'Password', placeholder: 'Min. 8 characters', icon: 'lock-closed-outline', secure: true },
   { key: 'confirmPassword', label: 'Confirm Password', placeholder: 'Repeat password', icon: 'lock-closed-outline', secure: true },
 ];
@@ -75,6 +78,8 @@ export default function RegisterScreen({ navigation }: any) {
   // sign up on a ready-made plan, or choose single modules
   const [way, setWay] = useState<'plan' | 'modules'>('plan');
   const [chosenModules, setChosenModules] = useState<string[]>([]);
+  const [guide, setGuide] = useState(false);
+  const [country, setCountry] = useState('');          // decides the new business's currency
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);   // the eye on the two password boxes
 
@@ -93,6 +98,7 @@ export default function RegisterScreen({ navigation }: any) {
 
   const handleRegister = async () => {
     if (!form.companyName.trim()) return Alert.alert('Required', 'Enter your shop / business name.');
+    if (!country) return Alert.alert('Required', 'Choose the country your business is in.');
     if (!form.firstName.trim() || !form.lastName.trim()) return Alert.alert('Required', 'Enter your first and last name.');
     if (!form.email.trim() || !form.phone.trim()) return Alert.alert('Required', 'Enter your email and phone number.');
     if (form.password.length < 8) return Alert.alert('Password too short', 'Use at least 8 characters.');
@@ -117,7 +123,7 @@ export default function RegisterScreen({ navigation }: any) {
       await SecureStore.setItemAsync('erp_token', regResult.auth.token);
 
       const setup = await gql(SETUP_COMPANY, {
-        companyName: form.companyName.trim(), plan: way === 'modules' ? 'custom_modules' : plan!.code, startTrial: true, cycle,
+        companyName: form.companyName.trim(), country, plan: way === 'modules' ? 'custom_modules' : plan!.code, startTrial: true, cycle,
         modules: way === 'modules' ? chosenModules : null,
       });
       const setupResult = setup?.setupCompany;
@@ -151,6 +157,20 @@ export default function RegisterScreen({ navigation }: any) {
             <Text style={s.brand}>Neton ERP Pro</Text>
             <Text style={s.tagline}>Set up your business in minutes</Text>
           </View>
+
+          <TouchableOpacity style={s.guideBtn} onPress={() => setGuide(true)} activeOpacity={0.85} accessibilityRole="button">
+            <Ionicons name="sparkles-outline" size={17} color={COLORS.primary} />
+            <Text style={s.guideText}>Not sure? Answer a few questions and I'll set it up</Text>
+          </TouchableOpacity>
+          <SetupGuide visible={guide} mode="signup" currency={plan?.currency || 'ZMW'} onClose={() => setGuide(false)}
+            plans={plans.filter((p) => p.monthlyPrice != null).map((p) => ({ code: p.code, name: p.name, modules: modulesOf(p.includedModules), monthly: Number(p.monthlyPrice),
+              yearly: p.billingCycle?.toUpperCase() === 'YEARLY' ? Number(p.basePrice) : Number(p.monthlyPrice) * 12, users: 2, branches: 1 }))}
+            onApply={(result, chosenCycle) => {
+              setCycle(chosenCycle);
+              if (result.plan) { setWay('plan'); setPlan(plans.find((p) => p.code === result.plan!.code) || plan); }
+              else { setWay('modules'); setChosenModules(result.pick); }
+              setGuide(false);
+            }} />
 
           <View style={[s.cycleRow, { marginTop: 0, marginBottom: 12 }]}>
             {([['plan', 'Pick a plan'], ['modules', 'Choose modules']] as const).map(([w, label]) => (
@@ -219,6 +239,8 @@ export default function RegisterScreen({ navigation }: any) {
           )}
 
           <View style={s.card}>
+            <PickField label="Country your business is in" value={country} onPick={setCountry} placeholder="Choose your country"
+              items={COUNTRIES.map((x) => ({ id: x.value, name: x.label }))} />
             {FIELDS.map((f) => (
               <View key={f.key}>
                 <Text style={s.label}>{f.label}</Text>
@@ -249,11 +271,11 @@ export default function RegisterScreen({ navigation }: any) {
 
             <TouchableOpacity style={s.btn} onPress={handleRegister} disabled={loading || planLoading} activeOpacity={0.85}>
               {loading
-                ? <ActivityIndicator color="#fff" />
+                ? <ActivityIndicator color={COLORS.goldInk} />
                 : (
                   <>
                     <Text style={s.btnText}>Create My Shop</Text>
-                    <Ionicons name="arrow-forward" size={16} color="#fff" />
+                    <Ionicons name="arrow-forward" size={16} color={COLORS.goldInk} />
                   </>
                 )}
             </TouchableOpacity>
@@ -269,6 +291,8 @@ export default function RegisterScreen({ navigation }: any) {
 }
 
 const s = StyleSheet.create({
+  guideBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1.5, borderColor: COLORS.primary, borderRadius: RADIUS.pill, paddingHorizontal: 16, paddingVertical: 12, marginBottom: 14, backgroundColor: COLORS.surface },
+  guideText: { flex: 1, color: COLORS.primary, fontSize: 13.5, fontFamily: FONT.heading },
   root: { flex: 1, backgroundColor: COLORS.background },
 
   container: { flexGrow: 1, padding: 24, paddingTop: 56 },
@@ -308,10 +332,10 @@ const s = StyleSheet.create({
   input: { flex: 1, paddingVertical: 12, fontSize: 15, color: COLORS.ink, fontFamily: FONT.bodyRegular },
 
   btn: {
-    marginTop: 24, backgroundColor: COLORS.navy, borderRadius: RADIUS.md,
+    marginTop: 24, backgroundColor: COLORS.gold, borderRadius: RADIUS.md,
     paddingVertical: 15, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
   },
-  btnText: { color: '#fff', fontSize: 16, fontFamily: FONT.heading },
+  btnText: { color: COLORS.goldInk, fontSize: 16, fontFamily: FONT.displaySemibold },
   switchLink: { marginTop: 20, alignItems: 'center' },
   switchText: { color: COLORS.subtle, fontSize: 13, fontFamily: FONT.bodyRegular },
   switchTextBold: { color: COLORS.primary, fontFamily: FONT.heading },

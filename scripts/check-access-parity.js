@@ -12,7 +12,10 @@ const load = (file, deps = {}) => {
   return module.exports;
 };
 
-const phone = load(path.join(__dirname, '../src/lib/access.ts'));
+// run for a Zambian business, and again with --abroad for a business anywhere else
+const zambia = !process.argv.includes('--abroad');
+const isZambia = () => zambia;
+const phone = load(path.join(__dirname, '../src/lib/access.ts'), { './region': { isZambia } });
 const menus = load(path.join(__dirname, '../src/lib/webMenu.ts'));
 
 // The website's filter, taken from the component itself.
@@ -23,7 +26,7 @@ const body = side.slice(start, end)
   .replace(/icon:\s*<[^>]*\/>\s*,/g, '')
   .replace(/\} as NavItem/g, '}')
   .replace(/ as NavItem\]/g, ']');
-const webFilter = new Function('navItems', 'UserCircle', 'Shield', 'a', js(`function run(){
+const webFilter = new Function('navItems', 'UserCircle', 'Shield', 'a', 'isZambia', js(`function run(){
   ${(side.match(/^const [A-Z_]+ = \[[^\]]*\];/gm) || []).join(' ')}
   const { activeModules, branchModuleCodes, isStaff, isAdmin, isAccountant, isHRAdmin, isPayrollManager, isSelfServiceOnly, canManageOwnBilling, hasPermission } = a;
   ${body}
@@ -44,7 +47,7 @@ for (const modules of subscriptions) {
         const isAdmin = staff || admin;
         const has = (n) => isAdmin || granted.includes(n);
         const flags = { isStaff: staff, isAdmin, isAccountant: isAdmin || accountant, isHRAdmin: isAdmin || hr, isPayrollManager: isAdmin || hr || payroll, isSelfServiceOnly: !staff && selfOnly, canManageOwnBilling: billing, hasPermission: has };
-        const theirs = webFilter(JSON.parse(JSON.stringify(menus.WEB_MENU)), null, null, { ...flags, activeModules: modules, branchModuleCodes: branch });
+        const theirs = webFilter(JSON.parse(JSON.stringify(menus.WEB_MENU)), null, null, { ...flags, activeModules: modules, branchModuleCodes: branch }, isZambia);
         const ours = phone.visibleMenu(menus.WEB_MENU, menus.PLATFORM_MENU, { ...flags, ready: true, modules, branchModules: branch });
         compared++;
         const a = shape(theirs).join('\n'), b = shape(ours).join('\n');

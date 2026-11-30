@@ -1,3 +1,4 @@
+import { getCurrency, isZambia } from '../lib/region';
 import { useRole } from '../store/RoleContext';
 import React, { useEffect, useState } from 'react';
 import {
@@ -13,7 +14,7 @@ import { executiveSummary, type ExecSummary } from '../api/aiApi';
 const NAVY = COLORS.navy;
 
 const fmt = (n: any) =>
-  new Intl.NumberFormat('en-ZM', { style: 'currency', currency: 'ZMW', maximumFractionDigits: 0 }).format(Number(n ?? 0));
+  new Intl.NumberFormat('en-ZM', { style: 'currency', currency: getCurrency(), maximumFractionDigits: 0 }).format(Number(n ?? 0));
 
 const QUERY = `
   query($t: UUID!) {
@@ -31,7 +32,7 @@ const QUERY = `
 `;
 
 const ACTIVITY_COLORS: Record<string, string> = {
-  invoice: '#3B82F6',
+  invoice: '#1565C0',
   payment: '#10B981',
   purchase: '#F59E0B',
   payroll: '#8B5CF6',
@@ -136,10 +137,16 @@ export default function HomeScreen({ onNavigate }: Props) {
       style={s.root}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => load(true)} tintColor={NAVY} />}
     >
-      {/* ── Greeting ── */}
+      {/* ── Welcome banner ── */}
       <View style={s.greeting}>
-        <Text style={s.greetingText}>{greeting()}, <Text style={{ fontFamily: FONT.displaySemibold }}>{user?.firstName || 'there'}</Text></Text>
+        <Text style={s.greetingText}>{greeting()}, <Text style={{ fontFamily: FONT.display }}>{user?.firstName || 'there'}</Text></Text>
         <Text style={s.org}>{tenant?.name}</Text>
+        {quickActions.length > 0 && (
+          <TouchableOpacity style={s.bannerBtn} activeOpacity={0.85} onPress={() => onNavigate?.(quickActions[0].key)} accessibilityRole="button">
+            <Ionicons name={quickActions[0].icon} size={16} color={COLORS.goldInk} />
+            <Text style={s.bannerBtnText}>{quickActions[0].label}</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* ── AI summary: a few plain sentences; the full picture is in the AI Centre ── */}
@@ -163,13 +170,11 @@ export default function HomeScreen({ onNavigate }: Props) {
           ? [0, 1, 2, 3].map(i => <View key={i} style={[s.statCard, { backgroundColor: '#F1F5F9' }]}><ActivityIndicator color={NAVY} /></View>)
           : statCards.map((c) => (
             <View key={c.label} style={s.statCard}>
-              <View style={s.statTop}>
-                <Text style={s.statLabel}>{c.label}</Text>
-                <View style={[s.statIconWrap, { backgroundColor: c.bg }]}>
-                  <Ionicons name={c.icon} size={15} color={c.color} />
-                </View>
+              <View style={[s.statIconWrap, { backgroundColor: c.color }]}>
+                <Ionicons name={c.icon} size={16} color="#FFFFFF" />
               </View>
-              <Text style={[s.statValue, { color: c.color }]}>{c.value}</Text>
+              <Text style={s.statLabel}>{c.label}</Text>
+              <Text style={s.statValue}>{c.value}</Text>
             </View>
           ))}
       </View>
@@ -180,7 +185,7 @@ export default function HomeScreen({ onNavigate }: Props) {
           <BreakdownPill label="Draft" value={summary.draft} color="#F59E0B" />
           <BreakdownPill label="Paid" value={summary.paid} color="#10B981" />
           <BreakdownPill label="Overdue" value={summary.overdue} color="#EF4444" />
-          <BreakdownPill label="Fiscalised" value={summary.fiscalised} color="#64748B" />
+          {isZambia() && <BreakdownPill label="Fiscalised" value={summary.fiscalised} color="#64748B" />}
         </View>
       )}
 
@@ -285,11 +290,13 @@ const s = StyleSheet.create({
   aiTitle: { color: '#fff', fontSize: 13, fontWeight: '800' },
   aiMore: { color: '#DBEAFE', fontSize: 12, fontWeight: '700' },
   aiLine: { color: 'rgba(255,255,255,0.85)', fontSize: 12.5, lineHeight: 18, marginTop: 3 },
-  root: { flex: 1, backgroundColor: COLORS.surfaceMuted },
+  root: { flex: 1, backgroundColor: COLORS.background },
 
-  greeting: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 8 },
-  greetingText: { fontSize: 20, color: COLORS.ink, fontFamily: FONT.bodyRegular },
-  org: { fontSize: 12, color: COLORS.faint, marginTop: 2, fontFamily: FONT.bodyRegular },
+  greeting: { margin: 12, padding: 18, borderRadius: RADIUS.xl, backgroundColor: COLORS.primary },
+  greetingText: { fontSize: 20, color: '#FFFFFF', fontFamily: FONT.bodyRegular },
+  org: { fontSize: 13, color: '#CFE0FF', marginTop: 2, fontFamily: FONT.bodyRegular },
+  bannerBtn: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginTop: 14, backgroundColor: COLORS.gold, borderRadius: RADIUS.pill, paddingHorizontal: 18, paddingVertical: 11 },
+  bannerBtnText: { color: COLORS.goldInk, fontSize: 14, fontFamily: FONT.displaySemibold },
 
   cardGrid: {
     flexDirection: 'row', flexWrap: 'wrap',
@@ -301,9 +308,9 @@ const s = StyleSheet.create({
     ...SHADOW.card,
   },
   statTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  statLabel: { fontSize: 11, color: COLORS.subtle, fontFamily: FONT.heading, flex: 1 },
+  statLabel: { fontSize: 12, color: COLORS.subtle, fontFamily: FONT.heading, marginTop: 10 },
   statIconWrap: { width: 26, height: 26, borderRadius: RADIUS.sm, alignItems: 'center', justifyContent: 'center' },
-  statValue: { fontSize: 20, fontFamily: FONT.display },
+  statValue: { fontSize: 19, color: COLORS.ink, fontFamily: FONT.display, marginTop: 2 },
 
   breakdownRow: {
     flexDirection: 'row', gap: 8, paddingHorizontal: 16, marginTop: 8,

@@ -1,3 +1,4 @@
+import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -13,8 +14,8 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 
 function DetailRow({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -24,7 +25,7 @@ function DetailRow({ label, children }: { label: string; children: React.ReactNo
     </View>
   );
 }
-const fmt = (n: any) => `ZMW ${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const fmt = (n: any) => `${getCurrency()} ${Number(n ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const TABS = [
   { key: 'projects', label: 'Projects' },
@@ -36,12 +37,12 @@ const TICKET_STATUSES = ['all', 'open', 'in_progress', 'resolved', 'closed'];
 const TICKET_PRIORITIES = ['low', 'medium', 'high', 'critical'];
 
 const STATUS_COLOR: Record<string, string> = {
-  planned: '#3B82F6', active: '#16A34A', on_hold: '#F59E0B',
+  planned: '#1565C0', active: '#16A34A', on_hold: '#F59E0B',
   completed: '#64748B', cancelled: '#DC2626',
-  open: '#3B82F6', in_progress: '#F59E0B', resolved: '#16A34A', closed: '#64748B',
+  open: '#1565C0', in_progress: '#F59E0B', resolved: '#16A34A', closed: '#64748B',
 };
 const PRIORITY_COLOR: Record<string, string> = {
-  low: '#64748B', medium: '#3B82F6', high: '#F59E0B', critical: '#DC2626',
+  low: '#64748B', medium: '#1565C0', high: '#F59E0B', critical: '#DC2626',
 };
 
 function Loader() { return <View style={s.center}><ActivityIndicator size="large" color={NAVY} /></View>; }
@@ -144,7 +145,7 @@ function ProjectsTab({ tenantId }: { tenantId: string }) {
 
       <FormModal visible={showCreate} title="New Project" onClose={() => setShowCreate(false)} onSubmit={create} submitting={saving}>
         <Field label="Project Name *" value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} placeholder="e.g. Office Renovation" required />
-        <Field label="Budget (ZMW)" value={form.budgetAmount} onChangeText={v => setForm(f => ({ ...f, budgetAmount: v }))} placeholder="0" keyboardType="numeric" />
+        <Field label={`Budget (${getCurrency()})`} value={form.budgetAmount} onChangeText={v => setForm(f => ({ ...f, budgetAmount: v }))} placeholder="0" keyboardType="numeric" />
         <Field label="Start Date" value={form.startDate} onChangeText={v => setForm(f => ({ ...f, startDate: v }))} placeholder="YYYY-MM-DD" />
         <Field label="End Date" value={form.endDate} onChangeText={v => setForm(f => ({ ...f, endDate: v }))} placeholder="YYYY-MM-DD" />
         <Field label="Notes" value={form.notes} onChangeText={v => setForm(f => ({ ...f, notes: v }))} placeholder="Project scope…" multiline />

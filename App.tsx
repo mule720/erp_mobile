@@ -1,4 +1,5 @@
 import 'react-native-gesture-handler';
+import RegionBoot from './src/components/RegionBoot';
 import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -61,6 +62,7 @@ export default function App() {
         <AuthProvider>
           <SessionBoundary>
             <RoleProvider>
+              <RegionBoot>
               <ConfirmProvider>
                 <OfflineBar />
                 <View style={{ flex: 1 }}>
@@ -69,6 +71,7 @@ export default function App() {
                 <ThemedStatusBar />
                 <AppLock />
               </ConfirmProvider>
+              </RegionBoot>
             </RoleProvider>
           </SessionBoundary>
         </AuthProvider>

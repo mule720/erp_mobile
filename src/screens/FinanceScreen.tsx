@@ -1,3 +1,4 @@
+import { cur } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,11 +16,11 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = (n: any) => Number(n ?? 0).toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtK = (n: any) => `K${Number(n ?? 0).toLocaleString()}`;
+const fmtK = (n: any) => `${cur()}${Number(n ?? 0).toLocaleString()}`;
 
 const TABS = [
   { key: 'overview', label: 'Overview' },
@@ -86,7 +87,7 @@ function AgeingTab({ tenantId }: { tenantId: string }) {
               <TouchableOpacity key={b.key} style={[s.kpi, { minWidth: '30%' }, bucket === b.key && { borderWidth: 2, borderColor: NAVY }]}
                 onPress={() => setBucket(cur => cur === b.key ? null : b.key)}>
                 <Text style={s.kpiLabel}>{b.label}</Text>
-                <Text style={[s.kpiValue, { fontSize: 14, color: side === 'receivables' ? '#2563EB' : '#DC2626' }]}>{fmtK(data.buckets?.[b.key])}</Text>
+                <Text style={[s.kpiValue, { fontSize: 14, color: side === 'receivables' ? '#1565C0' : '#DC2626' }]}>{fmtK(data.buckets?.[b.key])}</Text>
               </TouchableOpacity>
             ))}
           </View>
@@ -255,7 +256,7 @@ function PostingCenterTab() {
   return (
     <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[NAVY]} />}>
       <View style={[s.card, { marginTop: 12, flexDirection: 'row', alignItems: 'center', paddingVertical: 14 }]}>
-        <Ionicons name={items.length === 0 ? 'checkmark-circle' : 'download-outline'} size={28} color={items.length === 0 ? '#059669' : '#2563EB'} style={{ marginRight: 10 }} />
+        <Ionicons name={items.length === 0 ? 'checkmark-circle' : 'download-outline'} size={28} color={items.length === 0 ? '#059669' : '#1565C0'} style={{ marginRight: 10 }} />
         <View style={{ flex: 1 }}>
           <Text style={s.main}>{items.length === 0 ? 'Nothing pending' : `${items.length} item${items.length !== 1 ? 's' : ''} pending`}</Text>
           <Text style={s.sub}>{items.length === 0 ? 'Everything across the app has been posted or approved.' : 'Every draft, unposted document and pending approval, in one place.'}</Text>
@@ -341,7 +342,7 @@ function OverviewTab({ tenantId }: { tenantId: string }) {
         <View style={[s.card, { flexDirection: 'row', paddingVertical: 14 }]}>
           <View style={{ flex: 1, alignItems: 'center' }}>
             <Text style={s.kpiLabel}>Accounts Receivable</Text>
-            <Text style={[s.kpiValue, { color: '#2563EB', fontSize: 16 }]}>{fmtK(d.arBalance ?? d.receivables)}</Text>
+            <Text style={[s.kpiValue, { color: '#1565C0', fontSize: 16 }]}>{fmtK(d.arBalance ?? d.receivables)}</Text>
           </View>
           <View style={{ width: 1, backgroundColor: '#E2E8F0' }} />
           <View style={{ flex: 1, alignItems: 'center' }}>
@@ -365,7 +366,7 @@ function OverviewTab({ tenantId }: { tenantId: string }) {
                   <View key={i} style={{ flex: 1, alignItems: 'center', gap: 2 }}>
                     <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 64 }}>
                       <View style={{ width: 6, height: Math.max(2, opH), backgroundColor: '#16A34A', borderRadius: 2 }} />
-                      <View style={{ width: 6, height: Math.max(2, netH), backgroundColor: netPos ? '#3B82F6' : '#DC2626', borderRadius: 2 }} />
+                      <View style={{ width: 6, height: Math.max(2, netH), backgroundColor: netPos ? '#1565C0' : '#DC2626', borderRadius: 2 }} />
                     </View>
                     <Text style={{ fontSize: 11, color: '#94A3B8', textAlign: 'center' }}>{m.month?.slice(0, 3)}</Text>
                   </View>
@@ -496,8 +497,8 @@ function JournalsTab({ tenantId }: { tenantId: string }) {
                 ['Reference', selected.reference],
                 ['Date', selected.date?.slice(0, 10)],
                 ['Description', selected.description],
-                ['Total Debit', `K${fmt(selected.totalDebit)}`],
-                ['Total Credit', `K${fmt(selected.totalCredit)}`],
+                ['Total Debit', `${cur()}${fmt(selected.totalDebit)}`],
+                ['Total Credit', `${cur()}${fmt(selected.totalCredit)}`],
                 ['Status', selected.status],
                 ['Posted By', selected.postedBy ? `${selected.postedBy.firstName} ${selected.postedBy.lastName}` : null],
               ].filter(([, v]) => v).map(([l, v]) => (
@@ -757,7 +758,7 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
               {[
                 ['Description', selected.description],
                 ['Employee', selected.employeeName],
-                ['Amount', `K${fmt(selected.amount)}`],
+                ['Amount', `${cur()}${fmt(selected.amount)}`],
                 ['Category', selected.category],
                 ['Date', selected.date?.slice(0, 10)],
                 ['Receipt Ref', selected.receiptRef],
@@ -1056,7 +1057,7 @@ function ReportsTab({ tenantId }: { tenantId: string }) {
       <View style={s.card}>
         {REPORTS.map((r, i) => (
           <TouchableOpacity key={r.key} style={[s.row, i < REPORTS.length - 1 && s.border, { gap: 12 }]} onPress={() => fetchReport(r.key)} activeOpacity={0.7}>
-            <Ionicons name={r.icon as any} size={24} color="#2563EB" />
+            <Ionicons name={r.icon as any} size={24} color="#1565C0" />
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{r.label}</Text>
               <Text style={s.sub}>{r.desc}</Text>
@@ -1298,7 +1299,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -1312,7 +1313,7 @@ const s = StyleSheet.create({
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A', flex: 1, textAlign: 'right', marginLeft: 8 },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B', flex: 1, textAlign: 'right', marginLeft: 8 },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: NAVY },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },

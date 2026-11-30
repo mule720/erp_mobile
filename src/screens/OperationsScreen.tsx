@@ -1,3 +1,4 @@
+import { currencyChoices, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -13,10 +14,10 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const today = () => new Date().toISOString().slice(0, 10);
-const fmt = (n: any, cur = 'ZMW') =>
+const fmt = (n: any, cur = getCurrency()) =>
   new Intl.NumberFormat('en-ZM', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(Number(n ?? 0));
 
 const TABS = [
@@ -52,7 +53,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
   const [form, setForm] = useState({
     customerName: '', customerId: '',
     invoiceDate: today(), dueDate: '',
-    currency: 'ZMW', notes: '',
+    currency: getCurrency(), notes: '',
     lines: [{ description: '', quantity: '1', unitPrice: '', taxRate: '16' }],
   });
   // Payment form
@@ -88,7 +89,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
         customerId: form.customerId || undefined,
         invoiceDate: form.invoiceDate,
         dueDate: form.dueDate,
-        currency: form.currency || 'ZMW',
+        currency: form.currency || getCurrency(),
         notes: form.notes,
         lines: JSON.stringify(form.lines.map(l => ({
           description: l.description,
@@ -99,7 +100,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
       };
       await gql<any>(`mutation($t:UUID!,$i:SalesInvoiceInput!){createSalesInvoice(tenantId:$t,input:$i){ok error invoice{id}}}`, { t: tenantId, i: input });
       setShowCreate(false);
-      setForm({ customerName: '', customerId: '', invoiceDate: today(), dueDate: '', currency: 'ZMW', notes: '', lines: [{ description: '', quantity: '1', unitPrice: '', taxRate: '16' }] });
+      setForm({ customerName: '', customerId: '', invoiceDate: today(), dueDate: '', currency: getCurrency(), notes: '', lines: [{ description: '', quantity: '1', unitPrice: '', taxRate: '16' }] });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -140,7 +141,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
 
   if (loading) return <Loader />;
 
-  const STATUS_COLORS: Record<string, string> = { draft: '#64748B', sent: '#2563EB', paid: '#16A34A', overdue: '#DC2626' };
+  const STATUS_COLORS: Record<string, string> = { draft: '#64748B', sent: '#1565C0', paid: '#16A34A', overdue: '#DC2626' };
 
   return (
     <View style={{ flex: 1 }}>
@@ -192,7 +193,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
               ))}
             </View>
             <View style={s.actionRow}>
-              {selected.status === 'draft' && <ActionBtn label="Send" color="#2563EB" onPress={() => sendInvoice(selected)} />}
+              {selected.status === 'draft' && <ActionBtn label="Send" color="#1565C0" onPress={() => sendInvoice(selected)} />}
               {selected.status === 'draft' && <ActionBtn label="Post" onPress={() => postInvoice(selected)} />}
               {['sent', 'overdue'].includes(selected.status) && (
                 <ActionBtn label="Record Payment" color="#16A34A" onPress={() => setShowPayment(true)} />
@@ -209,7 +210,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
         <Section title="Dates" />
         <Field label="Invoice Date" value={form.invoiceDate} onChangeText={v => setForm(f => ({ ...f, invoiceDate: v }))} required placeholder="YYYY-MM-DD" />
         <Field label="Due Date" value={form.dueDate} onChangeText={v => setForm(f => ({ ...f, dueDate: v }))} required placeholder="YYYY-MM-DD" />
-        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={[{ label: 'ZMW', value: 'ZMW' }, { label: 'USD', value: 'USD' }, { label: 'EUR', value: 'EUR' }]} />
+        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={currencyChoices()} />
         <Section title="Line Items" />
         {form.lines.map((line, i) => (
           <View key={i} style={s.lineItem}>
@@ -254,7 +255,7 @@ function SalesOrdersTab({ tenantId }: { tenantId: string }) {
   const [selected, setSelected] = useState<any>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ customerId: '', orderDate: today(), expectedDeliveryDate: '', currency: 'ZMW', notes: '', lines: [{ description: '', quantity: '1', unitPrice: '' }] });
+  const [form, setForm] = useState({ customerId: '', orderDate: today(), expectedDeliveryDate: '', currency: getCurrency(), notes: '', lines: [{ description: '', quantity: '1', unitPrice: '' }] });
 
   const load = useCallback(async () => {
     try {
@@ -344,7 +345,7 @@ function SalesOrdersTab({ tenantId }: { tenantId: string }) {
         <Section title="Dates" />
         <Field label="Order Date" value={form.orderDate} onChangeText={v => setForm(f => ({ ...f, orderDate: v }))} required placeholder="YYYY-MM-DD" />
         <Field label="Expected Delivery" value={form.expectedDeliveryDate} onChangeText={v => setForm(f => ({ ...f, expectedDeliveryDate: v }))} placeholder="YYYY-MM-DD" />
-        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={[{ label: 'ZMW', value: 'ZMW' }, { label: 'USD', value: 'USD' }]} />
+        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={currencyChoices()} />
         <Section title="Line Items" />
         {form.lines.map((line, i) => (
           <View key={i} style={s.lineItem}>
@@ -372,7 +373,7 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
   const [selected, setSelected] = useState<any>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ customerId: '', quoteDate: today(), validUntil: '', currency: 'ZMW', notes: '', lines: [{ description: '', quantity: '1', unitPrice: '' }] });
+  const [form, setForm] = useState({ customerId: '', quoteDate: today(), validUntil: '', currency: getCurrency(), notes: '', lines: [{ description: '', quantity: '1', unitPrice: '' }] });
 
   const load = useCallback(async () => {
     try {
@@ -454,7 +455,7 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
         <SelectField label="Customer" value={form.customerId} onChange={v => setForm(f => ({ ...f, customerId: v }))} required options={customers.map(c => ({ label: c.name, value: c.id }))} />
         <Field label="Quote Date" value={form.quoteDate} onChangeText={v => setForm(f => ({ ...f, quoteDate: v }))} required placeholder="YYYY-MM-DD" />
         <Field label="Valid Until" value={form.validUntil} onChangeText={v => setForm(f => ({ ...f, validUntil: v }))} placeholder="YYYY-MM-DD" />
-        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={[{ label: 'ZMW', value: 'ZMW' }, { label: 'USD', value: 'USD' }]} />
+        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={currencyChoices()} />
         <Section title="Line Items" />
         {form.lines.map((line, i) => (
           <View key={i} style={s.lineItem}>
@@ -532,7 +533,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -545,7 +546,7 @@ const s = StyleSheet.create({
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B' },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 16 },
   actionBtn: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10 },
   actionBtnTxt: { color: '#fff', fontSize: 14, fontWeight: '700' },

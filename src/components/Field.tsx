@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TextInput, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 
-const NAVY = '#2563EB';
+const NAVY = '#1565C0';
 
 interface FieldProps {
   label: string;
@@ -70,7 +70,7 @@ const s = StyleSheet.create({
   label: { fontSize: 12, fontWeight: '600', color: '#334155', marginBottom: 6 },
   input: {
     backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14,
-    paddingVertical: 11, fontSize: 14, color: '#0F172A',
+    paddingVertical: 11, fontSize: 14, color: '#17243B',
     borderWidth: 1, borderColor: '#E2E8F0',
   },
   chip: {

@@ -10,8 +10,8 @@ import { useRole } from '../store/RoleContext';
 import { useThemeMode } from '../store/ThemeContext';
 import { useConfirm } from '../store/ConfirmContext';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 
 interface SettingRow { label: string; value?: string; icon: keyof typeof Ionicons.glyphMap | string; danger?: boolean; onPress?: () => void; }
 

@@ -1,3 +1,4 @@
+import { currencyChoices, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -13,9 +14,9 @@ import FormModal from '../components/FormModal';
 import { Field, SelectField, Section } from '../components/Field';
 import FAB from '../components/FAB';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
-const fmt = (n: any, cur = 'ZMW') => new Intl.NumberFormat('en-ZM', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(Number(n ?? 0));
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
+const fmt = (n: any, cur = getCurrency()) => new Intl.NumberFormat('en-ZM', { style: 'currency', currency: cur, maximumFractionDigits: 2 }).format(Number(n ?? 0));
 
 const TABS = [
   { key: 'customers', label: 'Customers' },
@@ -23,7 +24,7 @@ const TABS = [
 ];
 
 const TYPE_LABELS: Record<string, string> = { invoice: 'Invoice', payment: 'Payment', credit_note: 'Credit Note' };
-const TYPE_COLOR: Record<string, string> = { invoice: '#DC2626', payment: '#16A34A', credit_note: '#3B82F6' };
+const TYPE_COLOR: Record<string, string> = { invoice: '#DC2626', payment: '#16A34A', credit_note: '#1565C0' };
 
 function Loader() { return <View style={s.center}><ActivityIndicator size="large" color={NAVY} /></View>; }
 
@@ -38,7 +39,7 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     name: '', email: '', phone: '', address: '', taxNumber: '',
-    creditLimit: '', currency: 'ZMW', paymentTerms: '30',
+    creditLimit: '', currency: getCurrency(), paymentTerms: '30',
   });
   const [statement, setStatement] = useState<any>(null);
   const [statementLoading, setStatementLoading] = useState(false);
@@ -73,7 +74,7 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
       };
       await gql<any>(`mutation($t:UUID!,$i:CustomerInput!){createCustomer(tenantId:$t,input:$i){ok error}}`, { t: tenantId, i: input });
       setShowCreate(false);
-      setForm({ name: '', email: '', phone: '', address: '', taxNumber: '', creditLimit: '', currency: 'ZMW', paymentTerms: '30' });
+      setForm({ name: '', email: '', phone: '', address: '', taxNumber: '', creditLimit: '', currency: getCurrency(), paymentTerms: '30' });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -157,7 +158,7 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
                       <Text style={s.sub}>{e.date}</Text>
                     </View>
                     <View style={{ alignItems: 'flex-end' }}>
-                      <Text style={[s.amount, { color: TYPE_COLOR[e.type] || '#0F172A' }]}>
+                      <Text style={[s.amount, { color: TYPE_COLOR[e.type] || '#17243B' }]}>
                         {e.debit > 0 ? `+${fmt(e.debit)}` : e.credit > 0 ? `−${fmt(e.credit)}` : fmt(0)}
                       </Text>
                       <Text style={s.sub2}>Bal. {fmt(e.balance)}</Text>
@@ -178,7 +179,7 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
         <Field label="Tax Number (TPIN)" value={form.taxNumber} onChangeText={v => setForm(f => ({ ...f, taxNumber: v }))} />
         <Field label="Credit Limit" value={form.creditLimit} onChangeText={v => setForm(f => ({ ...f, creditLimit: v }))} keyboardType="decimal-pad" />
         <Field label="Payment Terms (days)" value={form.paymentTerms} onChangeText={v => setForm(f => ({ ...f, paymentTerms: v }))} keyboardType="numeric" />
-        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={[{ label: 'ZMW', value: 'ZMW' }, { label: 'USD', value: 'USD' }]} />
+        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={currencyChoices()} />
       </FormModal>
     </View>
   );
@@ -238,13 +239,13 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
 
-  const STATUS_COLOR: Record<string, string> = { new: '#3B82F6', contacted: '#8B5CF6', qualified: '#F59E0B', converted: '#16A34A', lost: '#64748B' };
+  const STATUS_COLOR: Record<string, string> = { new: '#1565C0', contacted: '#8B5CF6', qualified: '#F59E0B', converted: '#16A34A', lost: '#64748B' };
 
   if (loading) return <Loader />;
   return (
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', paddingHorizontal: 12, paddingTop: 12, gap: 8 }}>
-        {[['Total', stats.total, '#3B82F6'], ['Qualified', stats.qualified, '#F59E0B'], ['Converted', stats.converted, '#16A34A']].map(([l, v, c]) => (
+        {[['Total', stats.total, '#1565C0'], ['Qualified', stats.qualified, '#F59E0B'], ['Converted', stats.converted, '#16A34A']].map(([l, v, c]) => (
           <View key={l as string} style={[s.statCard, { borderTopColor: c as string }]}>
             <Text style={[s.statNum, { color: c as string }]}>{v}</Text>
             <Text style={s.statLabel}>{l}</Text>
@@ -307,7 +308,7 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
           { label: 'Website', value: 'website' }, { label: 'Social Media', value: 'social_media' },
           { label: 'Cold Call', value: 'cold_call' },
         ]} />
-        <Field label="Estimated Value (ZMW)" value={form.estimatedValue} onChangeText={v => setForm(f => ({ ...f, estimatedValue: v }))} keyboardType="decimal-pad" />
+        <Field label={`Estimated Value (${getCurrency()})`} value={form.estimatedValue} onChangeText={v => setForm(f => ({ ...f, estimatedValue: v }))} keyboardType="decimal-pad" />
         <SelectField label="Assign To" value={form.assignedToId} onChange={v => setForm(f => ({ ...f, assignedToId: v }))} options={employees.map(e => ({ label: `${e.firstName} ${e.lastName}`, value: e.id }))} />
         <Field label="Notes" value={form.notes} onChangeText={v => setForm(f => ({ ...f, notes: v }))} multiline />
       </FormModal>
@@ -335,7 +336,7 @@ const s = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 12, paddingHorizontal: 16, marginHorizontal: 16, marginTop: 8, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 4, elevation: 2 },
   row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12 },
   border: { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' },
-  main: { fontSize: 14, fontWeight: '600', color: '#0F172A' },
+  main: { fontSize: 14, fontWeight: '600', color: '#17243B' },
   sub: { fontSize: 12, color: '#64748B', marginTop: 2 },
   sub2: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
   amount: { fontSize: 14, fontWeight: '700', color: NAVY },
@@ -345,16 +346,16 @@ const s = StyleSheet.create({
   avatarBig: { alignItems: 'center', padding: 24, backgroundColor: '#fff', marginHorizontal: 16, marginTop: 12, borderRadius: 16 },
   avatarCircle: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 10 },
   avatarBigTxt: { fontSize: 28, fontWeight: '800' },
-  customerName: { fontSize: 18, fontWeight: '700', color: '#0F172A' },
+  customerName: { fontSize: 18, fontWeight: '700', color: '#17243B' },
   customerEmail: { fontSize: 13, color: '#64748B', marginTop: 4 },
   modalHeader: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#E2E8F0', backgroundColor: '#fff' },
   modalTitle: { flex: 1, fontSize: 17, fontWeight: '700', color: NAVY },
   modalClose: { fontSize: 18, color: '#64748B', padding: 4 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
-  detailValue: { fontSize: 13, fontWeight: '600', color: '#0F172A' },
+  detailValue: { fontSize: 13, fontWeight: '600', color: '#17243B' },
   searchWrap: { paddingHorizontal: 16, paddingVertical: 10 },
-  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#0F172A', borderWidth: 1, borderColor: '#E2E8F0' },
+  searchInput: { backgroundColor: '#fff', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#17243B', borderWidth: 1, borderColor: '#E2E8F0' },
   statCard: { flex: 1, backgroundColor: '#fff', borderRadius: 10, padding: 12, borderTopWidth: 3, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.04, elevation: 1 },
   statNum: { fontSize: 22, fontWeight: '800' },
   statLabel: { fontSize: 11, color: '#64748B', fontWeight: '700', marginTop: 2 },

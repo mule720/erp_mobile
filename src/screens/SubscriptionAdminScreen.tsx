@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 import { gql } from '../api/graphql';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 const SUCCESS = '#059669';
 const DANGER = '#DC2626';
 const WARN = '#D97706';
@@ -930,7 +930,7 @@ const t = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 4, elevation: 1,
   },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
-  cardTitle: { fontSize: 14, fontWeight: '700', color: '#0F172A' },
+  cardTitle: { fontSize: 14, fontWeight: '700', color: '#17243B' },
   cardSub: { fontSize: 12, color: '#64748B', marginTop: 2 },
 
   editBtn: {
@@ -950,7 +950,7 @@ const t = StyleSheet.create({
     backgroundColor: '#F8FAFC', borderRadius: 6,
     paddingHorizontal: 10, paddingVertical: 6, alignItems: 'center',
   },
-  statVal: { fontSize: 13, fontWeight: '700', color: '#0F172A' },
+  statVal: { fontSize: 13, fontWeight: '700', color: '#17243B' },
   statLbl: { fontSize: 11, color: '#94A3B8', marginTop: 1 },
 
   statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 },
@@ -973,7 +973,7 @@ const m = StyleSheet.create({
   input: {
     borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8,
     paddingHorizontal: 12, paddingVertical: 10,
-    fontSize: 14, color: '#0F172A', backgroundColor: '#F8FAFC',
+    fontSize: 14, color: '#17243B', backgroundColor: '#F8FAFC',
   },
   toggle: {
     borderWidth: 1, borderColor: '#CBD5E1', borderRadius: 8,

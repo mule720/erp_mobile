@@ -8,8 +8,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { gql } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 
-const NAVY = '#2563EB';
-const GOLD = '#0EA5E9';
+const NAVY = '#1565C0';
+const GOLD = '#1565C0';
 
 interface Message { role: 'user' | 'assistant'; content: string; loading?: boolean }
 

@@ -1,3 +1,4 @@
+import { cur } from '../lib/region';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { gql } from './graphql';
 
@@ -157,8 +158,8 @@ export const productionOrders = async (t: string) =>
 export const warehouses = async () => (await gql<any>(`{ supplyChainWarehouses }`))?.supplyChainWarehouses ?? [];
 
 // ── display helpers ────────────────────────────────────────────────────────
-export const money = (n: number | null | undefined) => `K ${Number(n || 0).toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-export const money0 = (n: number | null | undefined) => `K ${Math.round(Number(n || 0)).toLocaleString('en-ZM')}`;
+export const money = (n: number | null | undefined) => `${cur()} ${Number(n || 0).toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const money0 = (n: number | null | undefined) => `${cur()} ${Math.round(Number(n || 0)).toLocaleString('en-ZM')}`;
 
 /** A quantity the way a person reads it: 11000 ml is 11 L, 2500 g is 2.5 kg, counted things say "each". */
 export function amount(n: number, unit?: string): string {

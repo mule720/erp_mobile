@@ -4,7 +4,7 @@ import { View, Text, StyleSheet, Platform } from 'react-native';
 
 interface Props { path: string; title: string; }
 
-const NAVY = '#2563EB';
+const NAVY = '#1565C0';
 const WEB_BASE = 'https://netonerppro.com';
 
 export default function WebModuleScreen({ path, title }: Props) {

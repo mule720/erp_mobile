@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../store/AuthContext';
 import { gql } from '../api/graphql';
 import { useConfirm } from '../store/ConfirmContext';
+import UpgradeGuide from '../components/UpgradeGuide';
 import { COLORS, RADIUS, SHADOW } from '../theme';
 
 interface Line { code: string; kind: string; name: string; reason: string; addedBecauseNeeded: boolean; perMonth: number; perYear: number; billedMonthlyPrice?: number }
@@ -55,8 +56,9 @@ export default function SetupAdvisorScreen() {
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }} contentContainerStyle={{ padding: 14, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <UpgradeGuide />
       <View style={st.card}>
-        <Text style={st.title}>Not sure what to subscribe to?</Text>
+        <Text style={st.title}>Or describe the business in your own words</Text>
         <Text style={st.sub}>Tell us about the business. We suggest a setup, show what each part does and costs, and switch it on only when you authorise it. This help is free and does not use your AI allowance.</Text>
         <TextInput
           value={about} onChangeText={setAbout} multiline maxLength={1500} style={st.input}
