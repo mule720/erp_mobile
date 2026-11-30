@@ -1,4 +1,4 @@
-import { currencyChoices, getCurrency } from '../lib/region';
+import { currencyChoices, getCurrency, getLabels } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -176,7 +176,7 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
         <Field label="Email" value={form.email} onChangeText={v => setForm(f => ({ ...f, email: v }))} keyboardType="email-address" />
         <Field label="Phone" value={form.phone} onChangeText={v => setForm(f => ({ ...f, phone: v }))} />
         <Field label="Address" value={form.address} onChangeText={v => setForm(f => ({ ...f, address: v }))} multiline />
-        <Field label="Tax Number (TPIN)" value={form.taxNumber} onChangeText={v => setForm(f => ({ ...f, taxNumber: v }))} />
+        <Field label={`Tax Number (${getLabels().tax_id})`} value={form.taxNumber} onChangeText={v => setForm(f => ({ ...f, taxNumber: v }))} />
         <Field label="Credit Limit" value={form.creditLimit} onChangeText={v => setForm(f => ({ ...f, creditLimit: v }))} keyboardType="decimal-pad" />
         <Field label="Payment Terms (days)" value={form.paymentTerms} onChangeText={v => setForm(f => ({ ...f, paymentTerms: v }))} keyboardType="numeric" />
         <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={currencyChoices()} />

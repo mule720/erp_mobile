@@ -1,3 +1,4 @@
+import { getLabels } from '../lib/region';
 import { gql } from './graphql';
 
 /** The company's own details for the top of a receipt or document: the same logo, name, address, contact, TPIN and registration number the web prints. */
@@ -26,6 +27,6 @@ export function companyLines(c: CompanyProfile): string[] {
   return [
     [c.address, c.city, c.country].filter(Boolean).join(', '),
     [c.phone && `Tel ${c.phone}`, c.email].filter(Boolean).join('  ·  '),
-    [c.tpin && `TPIN ${c.tpin}`, c.registrationNumber && `Reg. ${c.registrationNumber}`].filter(Boolean).join('  ·  '),
+    [c.tpin && `${getLabels().tax_id} ${c.tpin}`, c.registrationNumber && `Reg. ${c.registrationNumber}`].filter(Boolean).join('  ·  '),
   ].filter(Boolean);
 }

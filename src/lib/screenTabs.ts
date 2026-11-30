@@ -18,7 +18,7 @@ export const TAB_PAGES: Record<string, Record<string, string[]>> = {
   finance: {
     overview: ['/accounting/reports'], posting: ['/accounting/posting-center'], ageing: ['/accounting/ageing'], budget: ['/accounting/budget'],
     journals: ['/accounting/journal-entries'], payments: ['/accounting/payments'], expenses: ['/accounting/expense-claims'],
-    petty: ['/accounting/petty-cash'], bankrec: ['/accounting/bank-reconciliation'], reports: ['/accounting/reports'],
+    petty: ['/accounting/petty-cash'], bankrec: ['/accounting/bank-reconciliation'], reports: ['/accounting/reports'], statements: ['/accounting/reports'],
     treasury: ['/accounting/cash-position', '/accounting/payment-runs', '/accounting/cheques', '/accounting/cash-forecast', '/accounting/debt', '/accounting/fx-exposure'],
     finmgr: ['/accounting/close', '/accounting/period-lock', '/accounting/accruals', '/accounting/variance-review', '/accounting/management-pack', '/accounting/journal-controls'],
     costing: ['/accounting/cost-centres', '/accounting/standard-costs', '/accounting/job-costing', '/accounting/profit-after-costs', '/accounting/stock-valuation', '/accounting/costs-and-cash'],

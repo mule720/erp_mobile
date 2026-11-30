@@ -1,4 +1,4 @@
-import { currencyChoices, getCurrency } from '../lib/region';
+import { currencyChoices, getCurrency, getLabels } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -59,9 +59,9 @@ function ComplianceTab({ tenantId }: { tenantId: string }) {
       <Text style={s.sectionTitle}>Statutory Filing Readiness</Text>
       <View style={s.kpiRow}>
         {[
-          { label: 'PAYE / TPIN on file', value: `${score.paye}%`, color: score.paye === 100 ? '#16A34A' : '#DC2626' },
-          { label: 'NAPSA on file', value: `${score.napsa}%`, color: score.napsa === 100 ? '#16A34A' : '#DC2626' },
-          { label: 'NHIMA on file', value: `${score.nhima}%`, color: score.nhima === 100 ? '#16A34A' : '#DC2626' },
+          { label: `${getLabels().income_tax} / ${getLabels().tax_id} on file`, value: `${score.paye}%`, color: score.paye === 100 ? '#16A34A' : '#DC2626' },
+          { label: `${getLabels().social_security} on file`, value: `${score.napsa}%`, color: score.napsa === 100 ? '#16A34A' : '#DC2626' },
+          { label: `${getLabels().health_insurance} on file`, value: `${score.nhima}%`, color: score.nhima === 100 ? '#16A34A' : '#DC2626' },
         ].map(k => (
           <View key={k.label} style={s.kpi}>
             <Text style={s.kpiLabel}>{k.label}</Text>
@@ -72,11 +72,11 @@ function ComplianceTab({ tenantId }: { tenantId: string }) {
 
       <Text style={s.sectionTitle}>{missing.length === 0 ? 'All employees compliant' : `${missing.length} employee${missing.length !== 1 ? 's' : ''} missing statutory numbers`}</Text>
       <View style={[s.card, { marginBottom: 32 }]}>
-        {missing.length === 0 ? <Empty msg="Every active employee has TPIN, NAPSA and NHIMA numbers on file." /> : missing.map((e, i) => (
+        {missing.length === 0 ? <Empty msg={`Every active employee has ${getLabels().tax_id}, ${getLabels().social_security} and ${getLabels().health_insurance} numbers on file.`} /> : missing.map((e, i) => (
           <View key={e.id} style={[s.row, i < missing.length - 1 && s.border, { justifyContent: 'space-between' }]}>
             <Text style={s.main}>{e.fullName}</Text>
             <Text style={[s.sub2, { color: '#DC2626' }]}>
-              {[!e.tpin && 'TPIN', !e.napsaMemberNumber && 'NAPSA', !e.nhimaMemberNumber && 'NHIMA'].filter(Boolean).join(', ')} missing
+              {[!e.tpin && getLabels().tax_id, !e.napsaMemberNumber && getLabels().social_security, !e.nhimaMemberNumber && getLabels().health_insurance].filter(Boolean).join(', ')} missing
             </Text>
           </View>
         ))}
@@ -128,7 +128,7 @@ function PayrollReportsTab({ tenantId }: { tenantId: string }) {
               <Text style={s.main}>{r.periodLabel}</Text>
               <Text style={s.amount}>{fmt(r.totalNet)}</Text>
             </View>
-            <Text style={s.sub}>{r.employeeCount} employees · Gross {fmt(r.totalGross)} · PAYE {fmt(r.totalPaye)} · NAPSA (total) {fmt(r.totalNapsa)}</Text>
+            <Text style={s.sub}>{r.employeeCount} employees · Gross {fmt(r.totalGross)} · {getLabels().income_tax} {fmt(r.totalPaye)} · {getLabels().social_security} (total) {fmt(r.totalNapsa)}</Text>
           </View>
         ))}
       </View>
@@ -352,7 +352,7 @@ function EmployeesTab({ tenantId }: { tenantId: string }) {
                 ['Job Title', selected.jobTitle],
                 ['Employment Type', selected.employmentType],
                 ['Hire Date', selected.hireDate?.slice(0, 10)],
-                ['NRC Number', selected.nrcNumber],
+                [`${getLabels().national_id} Number`, selected.nrcNumber],
                 ['Salary', selected.basicSalary ? fmt(selected.basicSalary) : (selected.annualSalary ? fmt(selected.annualSalary) : undefined)],
                 ['Status', selected.status],
               ] as [string, any][]).filter(([, v]) => v).map(([l, v]) => (
@@ -709,8 +709,8 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
                 ['Basic Salary', fmt(selectedPayslip.basicSalary)],
                 ['Gross Earnings', fmt(selectedPayslip.grossPay)],
                 ['PAYE', fmt(selectedPayslip.paye)],
-                ['NAPSA (Employee)', fmt(selectedPayslip.napsaEmployee)],
-                ['NHIMA', fmt(selectedPayslip.nhima)],
+                [`${getLabels().social_security} (Employee)`, fmt(selectedPayslip.napsaEmployee)],
+                [getLabels().health_insurance, fmt(selectedPayslip.nhima)],
                 ['Total Deductions', fmt(selectedPayslip.totalDeductions)],
                 ['Net Pay', fmt(selectedPayslip.netPay)],
               ] as [string, string][]).map(([l, v]) => (

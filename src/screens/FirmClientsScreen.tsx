@@ -1,3 +1,4 @@
+import { getLabels } from '../lib/region';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, StyleSheet, Linking, RefreshControl } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -58,7 +59,7 @@ export default function FirmClientsScreen() {
   const doSearch = async () => {
     setBusy(true); setSearched(false);
     try { setFound(await P.search(tenantId, text)); setSearched(true); }
-    catch (e: any) { Alert.alert('Search failed', e?.message || 'Type at least three letters of the company name, or its TPIN.'); }
+    catch (e: any) { Alert.alert('Search failed', e?.message || `Type at least three letters of the company name, or its ${getLabels().tax_id}.`); }
     finally { setBusy(false); }
   };
   const ask = async () => {
@@ -100,10 +101,10 @@ export default function FirmClientsScreen() {
         <View style={s.card}>
           <Text style={s.title}>Add a company</Text>
           <View style={s.row}>
-            <TextInput style={[s.input, { flex: 1 }]} value={text} onChangeText={setText} placeholder="Company name or TPIN" placeholderTextColor={COLORS.faint} autoCapitalize="none" onSubmitEditing={doSearch} />
+            <TextInput style={[s.input, { flex: 1 }]} value={text} onChangeText={setText} placeholder={`Company name or ${getLabels().tax_id}`} placeholderTextColor={COLORS.faint} autoCapitalize="none" onSubmitEditing={doSearch} />
             <TouchableOpacity style={[s.btn, text.trim().length < 3 && s.btnOff]} disabled={busy || text.trim().length < 3} onPress={doSearch}><Text style={s.btnTxt}>Search</Text></TouchableOpacity>
           </View>
-          {searched && found.length === 0 && <Text style={s.muted}>No company found with that name or TPIN.</Text>}
+          {searched && found.length === 0 && <Text style={s.muted}>No company found with that name or {getLabels().tax_id}.</Text>}
           {found.map(f => (
             <View key={f.id} style={s.found}>
               <View style={{ flex: 1 }}><Text style={s.bold}>{f.name}</Text><Text style={s.muted}>{[f.city, f.country].filter(Boolean).join(', ')}</Text></View>

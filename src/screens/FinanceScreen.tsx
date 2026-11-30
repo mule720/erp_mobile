@@ -1,3 +1,4 @@
+import StatementsView from './StatementsView';
 import { cur } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -33,6 +34,7 @@ const TABS = [
   { key: 'petty', label: 'Petty Cash' },
   { key: 'bankrec', label: 'Bank Rec' },
   { key: 'reports', label: 'Reports' },
+  { key: 'statements', label: 'Statements' },
   { key: 'treasury', label: 'Treasury' },
   { key: 'finmgr', label: 'Finance Mgr' },
   { key: 'costing', label: 'Costing' },
@@ -271,7 +273,7 @@ function PostingCenterTab() {
               <Text style={s.main}>{item.description}</Text>
               <Text style={s.sub}>
                 {item.date ? new Date(item.date).toLocaleDateString('en-ZM', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
-                {item.amount != null ? `  ·  K${Number(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : ''}
+                {item.amount != null ? `  ·  ${cur()}${Number(item.amount).toLocaleString(undefined, { minimumFractionDigits: 2 })}` : ''}
               </Text>
             </View>
             <ActionBtn label={posting[item.id] ? 'Posting…' : 'Post'} onPress={() => post(item)} />
@@ -635,7 +637,7 @@ function PaymentsTab({ tenantId }: { tenantId: string }) {
                 <Text style={s.sub}>{p.reference} · {p.date?.slice(0, 10)}</Text>
                 {p.paymentMethod && <Text style={s.sub2}>{p.paymentMethod}</Text>}
               </View>
-              <Text style={[s.amount, { color: view === 'customer' ? '#16A34A' : '#DC2626' }]}>K{fmt(p.amount)}</Text>
+              <Text style={[s.amount, { color: view === 'customer' ? '#16A34A' : '#DC2626' }]}>{cur()}{fmt(p.amount)}</Text>
             </View>
           ))}
         </View>
@@ -738,7 +740,7 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
                 {c.category && <Text style={s.sub2}>{c.category}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.amount}>K{fmt(c.amount)}</Text>
+                <Text style={s.amount}>{cur()}{fmt(c.amount)}</Text>
                 <View style={{ marginTop: 4 }}><StatusBadge status={c.status} /></View>
               </View>
             </TouchableOpacity>
@@ -871,7 +873,7 @@ function PettyCashTab({ tenantId }: { tenantId: string }) {
                 <Text style={s.sub}>{v.date?.slice(0, 10)}{v.category ? ` · ${v.category}` : ''}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={[s.amount, { color: '#DC2626' }]}>K{fmt(v.amount)}</Text>
+                <Text style={[s.amount, { color: '#DC2626' }]}>{cur()}{fmt(v.amount)}</Text>
                 <View style={{ marginTop: 4 }}><StatusBadge status={v.status} /></View>
               </View>
             </View>
@@ -1286,6 +1288,7 @@ export default function FinanceScreen() {
       {tab === 'petty' && <PettyCashTab tenantId={tenantId} />}
       {tab === 'bankrec' && <BankRecTab tenantId={tenantId} />}
       {tab === 'reports' && <ReportsTab tenantId={tenantId} />}
+      {tab === 'statements' && <StatementsView tenantId={tenantId} />}
       {tab === 'treasury' && <TreasuryTab tenantId={tenantId} />}
       {tab === 'finmgr' && <FinanceManagerTab tenantId={tenantId} />}
       {tab === 'costing' && <CostingTab tenantId={tenantId} />}

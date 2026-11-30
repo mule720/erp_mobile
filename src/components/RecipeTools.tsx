@@ -1,3 +1,4 @@
+import { cur } from '../lib/region';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Modal, ScrollView, ActivityIndicator, StyleSheet, Platform, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -97,7 +98,7 @@ export function AddRecipesModal({ visible, onClose, onDone }: { visible: boolean
                 <TouchableOpacity key={i} style={s.recipe} activeOpacity={0.8} onPress={() => { setKeep(k => k.map((x, j) => (j === i ? !x : x))); setReport(null); }}>
                   <Ionicons name={keep[i] ? 'checkbox' : 'square-outline'} size={20} color={COLORS.navy} />
                   <View style={{ flex: 1 }}>
-                    <Text style={s.name}>{r.name}{r.price ? `  ·  K${r.price}` : ''}</Text>
+                    <Text style={s.name}>{r.name}{r.price ? `  ·  ${cur()}${r.price}` : ''}</Text>
                     <Text style={s.hint}>{r.ingredients.map(g => `${g.name} ${shown(g.qty, g.unit)}`).join(' · ')}</Text>
                     {(r.steps?.length || 0) > 0 && <Text style={s.hint}>Method: {r.steps!.map((st, n) => `${n + 1}. ${st.title}`).join('  ')}</Text>}
                   </View>

@@ -12,6 +12,7 @@ import {
   Inter_700Bold,
   Inter_800ExtraBold,
 } from '@expo-google-fonts/inter';
+import { Manrope_700Bold, Manrope_800ExtraBold } from '@expo-google-fonts/manrope';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from './src/store/AuthContext';
 import { RoleProvider } from './src/store/RoleContext';
@@ -46,6 +47,8 @@ export default function App() {
     Inter_600SemiBold,
     Inter_700Bold,
     Inter_800ExtraBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
   });
 
   const onLayout = useCallback(async () => {

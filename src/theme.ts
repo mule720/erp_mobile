@@ -30,10 +30,10 @@ export const COLORS = {
   goldInk: '#0A1633',
 } as const;
 
-// Font family names as registered by useFonts() in App.tsx (Inter, the web application's font).
+// Font family names as registered by useFonts() in App.tsx: Manrope for headings and Inter for text, as on the website.
 export const FONT = {
-  display: 'Inter_800ExtraBold',
-  displaySemibold: 'Inter_700Bold',
+  display: 'Manrope_800ExtraBold',
+  displaySemibold: 'Manrope_700Bold',
   heading: 'Inter_600SemiBold',
   body: 'Inter_500Medium',
   bodyRegular: 'Inter_400Regular',

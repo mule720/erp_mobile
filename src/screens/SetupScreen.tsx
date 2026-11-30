@@ -1,4 +1,4 @@
-import { getCurrency } from '../lib/region';
+import { getCurrency, getLabels, cur, currencyChoices } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import Empty from '../components/Empty';
@@ -94,7 +94,7 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
       <View style={s.card}>
         {[
           ['Registration No.', company?.registrationNumber],
-          ['Tax Number (TPIN)', company?.taxNumber],
+          [`Tax Number (${getLabels().tax_id})`, company?.taxNumber],
           ['Address', company?.address],
           ['Phone', company?.phone],
           ['Email', company?.email],
@@ -114,17 +114,11 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
       <FormModal visible={showEdit} title="Edit Company Info" onClose={() => setShowEdit(false)} onSubmit={save} submitting={saving}>
         <Field label="Company Name" value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} required />
         <Field label="Registration Number" value={form.registrationNumber} onChangeText={v => setForm(f => ({ ...f, registrationNumber: v }))} />
-        <Field label="Tax Number (TPIN)" value={form.taxNumber} onChangeText={v => setForm(f => ({ ...f, taxNumber: v }))} />
+        <Field label={`Tax Number (${getLabels().tax_id})`} value={form.taxNumber} onChangeText={v => setForm(f => ({ ...f, taxNumber: v }))} />
         <Field label="Address" value={form.address} onChangeText={v => setForm(f => ({ ...f, address: v }))} multiline />
         <Field label="Phone" value={form.phone} onChangeText={v => setForm(f => ({ ...f, phone: v }))} keyboardType="phone-pad" />
         <Field label="Email" value={form.email} onChangeText={v => setForm(f => ({ ...f, email: v }))} keyboardType="email-address" />
-        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={[
-          { label: 'ZMW — Zambian Kwacha', value: 'ZMW' },
-          { label: 'USD — US Dollar', value: 'USD' },
-          { label: 'ZAR — South African Rand', value: 'ZAR' },
-          { label: 'EUR — Euro', value: 'EUR' },
-          { label: 'GBP — British Pound', value: 'GBP' },
-        ]} />
+        <SelectField label="Currency" value={form.currency} onChange={v => setForm(f => ({ ...f, currency: v }))} options={currencyChoices()} />
       </FormModal>
     </ScrollView>
   );
@@ -430,7 +424,7 @@ function ChartOfAccountsTab({ tenantId }: { tenantId: string }) {
                 <Text style={s.sub2}>{a.accountType?.toUpperCase()}</Text>
               </View>
               {a.balance != null && (
-                <Text style={s.amount}>K{Number(a.balance).toLocaleString()}</Text>
+                <Text style={s.amount}>{cur()}{Number(a.balance).toLocaleString()}</Text>
               )}
             </View>
           ))}

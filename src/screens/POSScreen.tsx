@@ -1,4 +1,4 @@
-import { getCurrency, isZambia } from '../lib/region';
+import { getCurrency, isZambia, getLabels } from '../lib/region';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
@@ -285,7 +285,7 @@ export default function POSScreen() {
         unitPrice: i.price,
         taxRate: vatRate,
       })));
-      const note = [notes.trim() || 'POS sale', isB2B && buyerTpin.trim() ? `Buyer TPIN ${buyerTpin.trim()}` : ''].filter(Boolean).join(' - ');
+      const note = [notes.trim() || 'POS sale', isB2B && buyerTpin.trim() ? `Buyer ${getLabels().tax_id} ${buyerTpin.trim()}` : ''].filter(Boolean).join(' - ');
       // 1. Create invoice
       const inv = await gql<any>(
         `mutation($t:UUID!,$input:SalesInvoiceInput!){createSalesInvoice(tenantId:$t,input:$input){ok error invoice{id invoiceNumber totalAmount}}}`,
@@ -527,7 +527,7 @@ export default function POSScreen() {
           </View>
           {isB2B && (
             <>
-              <TextInput style={s.payInput} value={buyerTpin} onChangeText={setBuyerTpin} maxLength={10} keyboardType="number-pad" placeholder="Buyer TPIN (10 characters)" placeholderTextColor="#94A3B8" />
+              <TextInput style={s.payInput} value={buyerTpin} onChangeText={setBuyerTpin} maxLength={10} keyboardType="number-pad" placeholder={`Buyer ${getLabels().tax_id} (10 characters)`} placeholderTextColor="#94A3B8" />
               <TextInput style={s.payInput} value={buyerName} onChangeText={setBuyerName} placeholder="Company name" placeholderTextColor="#94A3B8" />
             </>
           )}
