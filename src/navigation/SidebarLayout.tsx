@@ -153,7 +153,7 @@ export default function SidebarLayout() {
         )}
         <Text style={s.pageTitle} numberOfLines={1}>{activeItem?.label || 'Neton ERP Pro'}</Text>
         <NotificationBell onOpenLink={(path, title) => setWebPage({ path, title })} />
-        {hasMorePages && (
+        {!!hasMorePages && (
           <TouchableOpacity onPress={() => setMorePages(true)} style={s.iconBtn} activeOpacity={0.7} accessibilityLabel="All pages in this module">
             <Ionicons name="apps-outline" size={22} color="#334155" />
           </TouchableOpacity>
@@ -201,12 +201,12 @@ export default function SidebarLayout() {
         })()}
       </View>
 
-      {hasMorePages && (
+      {!!hasMorePages && (
         <ModulePagesSheet moduleKey={activeItem!.key} title={activeItem!.label} visible={morePages} onClose={() => setMorePages(false)}
           onNavigate={navigate} onOpenWeb={(path, title) => setWebPage({ path, title })} />
       )}
 
-      {webPage && <WebPageView path={webPage.path} title={webPage.title} onClose={() => setWebPage(null)} />}
+      {!!webPage && <WebPageView path={webPage.path} title={webPage.title} onClose={() => setWebPage(null)} />}
 
       {navMode === 'infinity' && (
         <InfinityMenu items={visible.map(v => ({ key: v.key, label: v.label, icon: v.icon }))} activeKey={activeItem?.key || 'dashboard'}
@@ -214,7 +214,7 @@ export default function SidebarLayout() {
       )}
 
       {/* ─── Overlay ──────────────────────────────────────────────── */}
-      {open && (
+      {!!open && (
         <Animated.View style={[s.overlay, { opacity: overlayO, pointerEvents: 'auto' }]}>
           <TouchableOpacity style={{ flex: 1 }} onPress={closeDrawer} activeOpacity={1} />
         </Animated.View>
@@ -248,7 +248,7 @@ export default function SidebarLayout() {
               >
                 <Ionicons name={item.icon} size={18} color={isActive ? '#FFFFFF' : '#BFD4FF'} style={s.navIcon} />
                 <Text style={[s.navLabel, isActive && s.navLabelA]}>{item.label}</Text>
-                {isActive && <View style={s.activeDot} />}
+                {!!isActive && <View style={s.activeDot} />}
               </TouchableOpacity>
             );
           })}

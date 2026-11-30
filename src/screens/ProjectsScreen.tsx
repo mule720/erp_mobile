@@ -152,7 +152,7 @@ function ProjectsTab({ tenantId }: { tenantId: string }) {
       </FormModal>
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        {selected && (
+        {!!selected && (
           <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
             <SafeHeader style={s.modalHeader}>
               <TouchableOpacity onPress={() => setSelected(null)}><Ionicons name="arrow-back-outline" size={22} color={NAVY} /></TouchableOpacity>
@@ -168,7 +168,7 @@ function ProjectsTab({ tenantId }: { tenantId: string }) {
               <DetailRow label="Billed"><Text style={s.detailVal}>{fmt(selected.billedAmount)}</Text></DetailRow>
               <DetailRow label="Timeline"><Text style={s.detailVal}>{selected.startDate || '—'} → {selected.endDate || 'ongoing'}</Text></DetailRow>
               <DetailRow label="Tasks"><Text style={s.detailVal}>{selected.tasksDone} / {selected.taskCount} done</Text></DetailRow>
-              {selected.riskLevel && <DetailRow label="Risk Level"><Text style={[s.detailVal, { color: PRIORITY_COLOR[selected.riskLevel] || '#64748B' }]}>{selected.riskLevel?.toUpperCase()}</Text></DetailRow>}
+              {!!selected.riskLevel && <DetailRow label="Risk Level"><Text style={[s.detailVal, { color: PRIORITY_COLOR[selected.riskLevel] || '#64748B' }]}>{selected.riskLevel?.toUpperCase()}</Text></DetailRow>}
               {selected.notes ? <DetailRow label="Notes"><Text style={s.detailVal}>{selected.notes}</Text></DetailRow> : null}
             </ScrollView>
           </View>
@@ -252,9 +252,9 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
                   </View>
                 </View>
               </View>
-              {t.customerName && <Text style={s.dates}>Customer: {t.customerName}</Text>}
-              {t.assignedToName && <Text style={s.dates}>Assigned: {t.assignedToName}</Text>}
-              {t.slaDueAt && <Text style={[s.dates, { color: '#DC2626' }]}>SLA: {t.slaDueAt.slice(0, 16).replace('T', ' ')}</Text>}
+              {!!t.customerName && <Text style={s.dates}>Customer: {t.customerName}</Text>}
+              {!!t.assignedToName && <Text style={s.dates}>Assigned: {t.assignedToName}</Text>}
+              {!!t.slaDueAt && <Text style={[s.dates, { color: '#DC2626' }]}>SLA: {t.slaDueAt.slice(0, 16).replace('T', ' ')}</Text>}
             </TouchableOpacity>
           ))}
         </ScrollView>
@@ -272,7 +272,7 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
       </FormModal>
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        {selected && (
+        {!!selected && (
           <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
             <SafeHeader style={s.modalHeader}>
               <TouchableOpacity onPress={() => setSelected(null)}><Ionicons name="arrow-back-outline" size={22} color={NAVY} /></TouchableOpacity>
@@ -287,11 +287,11 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
               </DetailRow>
               <DetailRow label="Priority"><Text style={[s.detailVal, { color: PRIORITY_COLOR[selected.priority] }]}>{selected.priority?.toUpperCase()}</Text></DetailRow>
               <DetailRow label="Channel"><Text style={s.detailVal}>{selected.channel}</Text></DetailRow>
-              {selected.customerName && <DetailRow label="Customer"><Text style={s.detailVal}>{selected.customerName}</Text></DetailRow>}
-              {selected.assignedToName && <DetailRow label="Assigned To"><Text style={s.detailVal}>{selected.assignedToName}</Text></DetailRow>}
-              {selected.slaDueAt && <DetailRow label="SLA Due"><Text style={[s.detailVal, { color: '#DC2626' }]}>{selected.slaDueAt.slice(0, 16).replace('T', ' ')}</Text></DetailRow>}
-              {selected.description && <DetailRow label="Description"><Text style={s.detailVal}>{selected.description}</Text></DetailRow>}
-              {selected.resolutionNotes && <DetailRow label="Resolution Notes"><Text style={s.detailVal}>{selected.resolutionNotes}</Text></DetailRow>}
+              {!!selected.customerName && <DetailRow label="Customer"><Text style={s.detailVal}>{selected.customerName}</Text></DetailRow>}
+              {!!selected.assignedToName && <DetailRow label="Assigned To"><Text style={s.detailVal}>{selected.assignedToName}</Text></DetailRow>}
+              {!!selected.slaDueAt && <DetailRow label="SLA Due"><Text style={[s.detailVal, { color: '#DC2626' }]}>{selected.slaDueAt.slice(0, 16).replace('T', ' ')}</Text></DetailRow>}
+              {!!selected.description && <DetailRow label="Description"><Text style={s.detailVal}>{selected.description}</Text></DetailRow>}
+              {!!selected.resolutionNotes && <DetailRow label="Resolution Notes"><Text style={s.detailVal}>{selected.resolutionNotes}</Text></DetailRow>}
             </ScrollView>
           </View>
         )}

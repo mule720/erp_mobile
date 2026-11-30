@@ -108,7 +108,7 @@ export default function AICentreScreen({ onNavigate }: { onNavigate?: (key: stri
         ))}
       </View>
 
-      {summary && (
+      {!!summary && (
         <Card title="Your business, in plain words" icon="bulb-outline">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 8, flexGrow: 0 }}>
             {PERIODS.map(([k, l]) => (
@@ -207,7 +207,7 @@ export default function AICentreScreen({ onNavigate }: { onNavigate?: (key: stri
               <TouchableOpacity style={s.btn} onPress={() => contact('wa')}><Ionicons name="logo-whatsapp" size={16} color="#fff" /><Text style={s.btnTxt}>WhatsApp</Text></TouchableOpacity>
               <TouchableOpacity style={s.btn} onPress={() => contact('sms')}><Ionicons name="chatbubble-outline" size={16} color="#fff" /><Text style={s.btnTxt}>SMS</Text></TouchableOpacity>
               <TouchableOpacity style={s.btn} onPress={() => contact('call')}><Ionicons name="call-outline" size={16} color="#fff" /><Text style={s.btnTxt}>Call</Text></TouchableOpacity>
-              {customer?.canEmail && <TouchableOpacity style={s.btn} onPress={emailIt} disabled={busy}><Ionicons name="mail-outline" size={16} color="#fff" /><Text style={s.btnTxt}>Email</Text></TouchableOpacity>}
+              {!!customer?.canEmail && <TouchableOpacity style={s.btn} onPress={emailIt} disabled={busy}><Ionicons name="mail-outline" size={16} color="#fff" /><Text style={s.btnTxt}>Email</Text></TouchableOpacity>}
             </View>
           </ScrollView>
         </View>

@@ -391,7 +391,7 @@ function PlansTab({ plans, reload }: { plans: Plan[]; reload: () => void }) {
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Text style={t.cardTitle}>{plan.name}</Text>
-                {plan.isFeatured && <Text style={t.badge}>Featured</Text>}
+                {!!plan.isFeatured && <Text style={t.badge}>Featured</Text>}
                 {!plan.isActive && <Text style={[t.badge, { backgroundColor: '#FEE2E2', color: DANGER }]}>Inactive</Text>}
                 {!plan.isPublic && <Text style={[t.badge, { backgroundColor: '#FEF3C7', color: WARN }]}>Private</Text>}
               </View>
@@ -535,7 +535,7 @@ function ModulesTab({ modules, reload }: { modules: Module[]; reload: () => void
                 <View style={{ flex: 1 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Text style={t.cardTitle}>{mod.name}</Text>
-                    {mod.isBeta && <Text style={[t.badge, { backgroundColor: '#EDE9FE', color: '#7C3AED' }]}>Beta</Text>}
+                    {!!mod.isBeta && <Text style={[t.badge, { backgroundColor: '#EDE9FE', color: '#7C3AED' }]}>Beta</Text>}
                     {!mod.isActive && <Text style={[t.badge, { backgroundColor: '#FEE2E2', color: DANGER }]}>Inactive</Text>}
                   </View>
                   <Text style={t.cardSub}>{mod.code}</Text>
@@ -727,8 +727,8 @@ function TenantsTab({ tenants }: { tenants: TenantSub[] }) {
             <View style={{ flex: 1 }}>
               <Text style={t.cardTitle}>{sub.tenant?.name}</Text>
               <Text style={t.cardSub}>Plan: {sub.plan?.name} · K{fmt(sub.plan?.basePrice)}/yr</Text>
-              {sub.startDate && <Text style={t.cardSub}>Start: {sub.startDate?.slice(0, 10)}</Text>}
-              {sub.endDate && <Text style={t.cardSub}>Expires: {sub.endDate?.slice(0, 10)}</Text>}
+              {!!sub.startDate && <Text style={t.cardSub}>Start: {sub.startDate?.slice(0, 10)}</Text>}
+              {!!sub.endDate && <Text style={t.cardSub}>Expires: {sub.endDate?.slice(0, 10)}</Text>}
             </View>
             <View style={[t.statusPill, { backgroundColor: (STATUS_COLORS[sub.status?.toLowerCase()] || '#64748B') + '20' }]}>
               <Text style={[t.statusTxt, { color: STATUS_COLORS[sub.status?.toLowerCase()] || '#64748B' }]}>

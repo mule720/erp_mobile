@@ -146,7 +146,7 @@ function TaxRatesTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <Text style={s.main}>{r.name}</Text>
-                  {r.isDefault && <View style={s.defaultBadge}><Text style={s.defaultBadgeTxt}>Default</Text></View>}
+                  {!!r.isDefault && <View style={s.defaultBadge}><Text style={s.defaultBadgeTxt}>Default</Text></View>}
                 </View>
                 <Text style={s.sub}>{r.taxType?.toUpperCase()}</Text>
               </View>
@@ -225,7 +225,7 @@ function SmartInvoiceTab({ tenantId }: { tenantId: string }) {
               <Text style={s.main}>{inv.invoiceNumber}</Text>
               <Text style={s.sub}>{inv.customerName}</Text>
               <Text style={s.sub2}>{inv.createdAt?.slice(0, 10)}</Text>
-              {inv.zraCode && (
+              {!!inv.zraCode && (
                 <View style={s.zraCodeBox}>
                   <Text style={s.zraCodeLabel}>ZRA Code</Text>
                   <Text style={s.zraCode}>{inv.zraCode}</Text>

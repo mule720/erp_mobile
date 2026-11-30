@@ -318,14 +318,14 @@ function EmployeesTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={s.main}>{e.firstName} {e.lastName}</Text>
                 <Text style={s.sub}>{e.jobTitle || e.email}</Text>
-                {(e.department) && <Text style={s.sub2}>{e.department}</Text>}
+                {!!e.department && <Text style={s.sub2}>{e.department}</Text>}
               </View>
               <StatusBadge status={e.status || 'active'} />
             </TouchableOpacity>
           ))}
         </View>
       </ScrollView>
-      {canAdmin && <FAB onPress={() => { setForm(blankForm); setShowCreate(true); }} />}
+      {!!canAdmin && <FAB onPress={() => { setForm(blankForm); setShowCreate(true); }} />}
 
       {/* Detail modal */}
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
@@ -333,7 +333,7 @@ function EmployeesTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>Employee Details</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={{ alignItems: 'center', padding: 24, backgroundColor: NAVY }}>
               <View style={[s.avatar, { width: 64, height: 64, borderRadius: 32 }]}>
@@ -488,7 +488,7 @@ function LeaveTab({ tenantId, employeeId }: { tenantId: string; employeeId: stri
                 <View key={r.id} style={[{ paddingVertical: 12 }, i < requests.length - 1 && s.border]}>
                   <View style={s.row}>
                     <View style={{ flex: 1 }}>
-                      {r.employee && <Text style={s.main}>{r.employee.firstName} {r.employee.lastName}</Text>}
+                      {!!r.employee && <Text style={s.main}>{r.employee.firstName} {r.employee.lastName}</Text>}
                       <Text style={r.employee ? s.sub : s.main}>{r.leaveType?.name}</Text>
                       <Text style={s.sub}>{r.startDate} → {r.endDate} ({r.daysRequested} days)</Text>
                       {r.reason ? <Text style={s.sub2}>{r.reason}</Text> : null}
@@ -529,7 +529,7 @@ function LeaveTab({ tenantId, employeeId }: { tenantId: string; employeeId: stri
           </>
         )}
       </ScrollView>
-      {employeeId && <FAB onPress={() => setShowApply(true)} />}
+      {!!employeeId && <FAB onPress={() => setShowApply(true)} />}
 
       <FormModal visible={showApply} title="Apply for Leave" onClose={() => setShowApply(false)} onSubmit={applyLeave} submitting={saving}>
         <SelectField label="Leave Type" value={form.leaveTypeId} onChange={v => setForm(f => ({ ...f, leaveTypeId: v }))}
@@ -642,7 +642,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
                     </View>
                     <StatusBadge status={r.status} />
                   </View>
-                  {canAdmin && (
+                  {!!canAdmin && (
                     <View style={[s.actionRow, { paddingHorizontal: 0, paddingTop: 8, paddingBottom: 0 }]}>
                       {r.status === 'draft' && <ActionBtn label="Calculate" color={GOLD} onPress={() => calcRun(r)} />}
                       {r.status === 'calculated' && <ActionBtn label="Approve" color="#16A34A" onPress={() => approveRun(r)} />}
@@ -653,7 +653,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
               ))}
             </View>
           </ScrollView>
-          {canAdmin && <FAB onPress={() => setShowCreateRun(true)} />}
+          {!!canAdmin && <FAB onPress={() => setShowCreateRun(true)} />}
         </View>
       )}
 
@@ -679,7 +679,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
                   </View>
                   <StatusBadge status={a.status} />
                 </View>
-                {canAdmin && (
+                {!!canAdmin && (
                   <View style={[s.actionRow, { paddingHorizontal: 0, paddingTop: 8, paddingBottom: 0 }]}>
                     <ActionBtn label="Approve" color="#16A34A" onPress={() => approveRun(a)} />
                   </View>
@@ -701,7 +701,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
           <Text style={s.modalTitle}>Payslip</Text>
           <TouchableOpacity onPress={() => setSelectedPayslip(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selectedPayslip && (
+        {!!selectedPayslip && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={{ alignItems: 'center', backgroundColor: NAVY, padding: 16 }}>
               <Text style={{ color: '#fff', fontSize: 16, fontWeight: '800' }}>
@@ -837,7 +837,7 @@ function TimesheetsTab({ tenantId, employeeId }: { tenantId: string; employeeId:
           <Text style={s.modalTitle}>Timesheet Detail</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {([
@@ -907,9 +907,9 @@ function LoansTab({ tenantId }: { tenantId: string }) {
           <View style={[s.row, s.border]}>
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{loan.employeeName || loan.employee?.name || `Loan #${loan.loanNumber || i + 1}`}</Text>
-              {loan.loanNumber && <Text style={s.sub}>Ref: {loan.loanNumber}</Text>}
+              {!!loan.loanNumber && <Text style={s.sub}>Ref: {loan.loanNumber}</Text>}
             </View>
-            {loan.status && (
+            {!!loan.status && (
               <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: (STATUS_COLOR[loan.status] || '#64748B') + '22' }}>
                 <Text style={{ fontSize: 11, fontWeight: '600', color: STATUS_COLOR[loan.status] || '#64748B' }}>{loan.status}</Text>
               </View>
@@ -929,7 +929,7 @@ function LoansTab({ tenantId }: { tenantId: string }) {
               <Text style={s.amount}>{fmt(loan.monthlyInstallment ?? loan.installment)}</Text>
             </View>
           </View>
-          {loan.startDate && <Text style={[s.sub, { marginTop: 4 }]}>Started: {loan.startDate}</Text>}
+          {!!loan.startDate && <Text style={[s.sub, { marginTop: 4 }]}>Started: {loan.startDate}</Text>}
         </View>
       ))}
     </ScrollView>
@@ -963,9 +963,9 @@ function OvertimeTab({ tenantId }: { tenantId: string }) {
           <View style={[s.row, s.border]}>
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{ot.employeeName || `Employee OT`}</Text>
-              {ot.workDate && <Text style={s.sub}>{ot.workDate}</Text>}
+              {!!ot.workDate && <Text style={s.sub}>{ot.workDate}</Text>}
             </View>
-            {ot.status && (
+            {!!ot.status && (
               <View style={{ paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, backgroundColor: (STATUS_COLOR[ot.status] || '#64748B') + '22' }}>
                 <Text style={{ fontSize: 11, fontWeight: '600', color: STATUS_COLOR[ot.status] || '#64748B' }}>{ot.status}</Text>
               </View>
@@ -989,7 +989,7 @@ function OvertimeTab({ tenantId }: { tenantId: string }) {
               </View>
             )}
           </View>
-          {ot.reason && <Text style={[s.sub, { marginTop: 4 }]}>Reason: {ot.reason}</Text>}
+          {!!ot.reason && <Text style={[s.sub, { marginTop: 4 }]}>Reason: {ot.reason}</Text>}
         </View>
       ))}
     </ScrollView>

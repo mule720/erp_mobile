@@ -118,7 +118,7 @@ export default function LoginScreen({ navigation }: any) {
           </View>
 
           <View style={s.card}>
-            {viaLekisa && <Text style={s.lekisaNote}>Sign in with your Lekisa seller account. Your shop opens here with its till and products.</Text>}
+            {!!viaLekisa && <Text style={s.lekisaNote}>Sign in with your Lekisa seller account. Your shop opens here with its till and products.</Text>}
             <Text style={s.label}>{viaLekisa ? 'Lekisa email' : 'Email'}</Text>
             <TextInput
               style={[s.input, focused === 'email' && s.inputFocused]}

@@ -16,7 +16,7 @@ interface FieldProps {
 export function Field({ label, value, onChangeText, placeholder, multiline, keyboardType = 'default', required }: FieldProps) {
   return (
     <View style={s.wrap}>
-      <Text style={s.label}>{label}{required && <Text style={{ color: '#DC2626' }}> *</Text>}</Text>
+      <Text style={s.label}>{label}{!!required && <Text style={{ color: '#DC2626' }}> *</Text>}</Text>
       <TextInput
         style={[s.input, multiline && { height: 80, textAlignVertical: 'top' }]}
         value={value}
@@ -41,7 +41,7 @@ interface SelectProps {
 export function SelectField({ label, value, options, onChange, required }: SelectProps) {
   return (
     <View style={s.wrap}>
-      <Text style={s.label}>{label}{required && <Text style={{ color: '#DC2626' }}> *</Text>}</Text>
+      <Text style={s.label}>{label}{!!required && <Text style={{ color: '#DC2626' }}> *</Text>}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
         <View style={{ flexDirection: 'row', gap: 8, paddingBottom: 4 }}>
           {options.map(opt => (

@@ -62,7 +62,7 @@ function Planner({ t, items }: { t: string; items: RecipeItem[] }) {
         </TouchableOpacity>
       </View>
 
-      {plan && (
+      {!!plan && (
         <>
           <View style={s.card}>
             <Text style={s.h}>Cost and margin</Text>
@@ -100,7 +100,7 @@ function Planner({ t, items }: { t: string; items: RecipeItem[] }) {
                 <Text style={s.hint}>One draft per supplier, in whole packs, for only what is short. Nothing is sent to a supplier until you review it in Purchasing.</Text>
               </View>
             ) : <Text style={[s.val, { color: COLORS.success, marginTop: 8 }]}>Everything needed is already in stock.</Text>}
-            {made && (
+            {!!made && (
               <View style={s.ok}>
                 {made.orders.map((o, i) => <Text key={i} style={s.val}>{o.poNumber} to {o.supplier}: {o.lines} line{o.lines === 1 ? '' : 's'}, {money(o.total)}</Text>)}
                 {made.skipped.length > 0 && <Text style={s.hint}>Not ordered (no supplier): {made.skipped.map(x => x.name).join(', ')}</Text>}
@@ -183,7 +183,7 @@ function Recipes({ items, onRefresh }: { items: RecipeItem[]; onRefresh: () => P
                   </>
                 )}
                 <TouchableOpacity style={s.primary} onPress={check} disabled={busy}>{busy ? <ActivityIndicator color="#fff" /> : <Text style={s.primaryTxt}>Check cost and get AI advice</Text>}</TouchableOpacity>
-                {advice && (
+                {!!advice && (
                   <View style={{ marginTop: 12 }}>
                     <Text style={s.val}>Material cost {money(advice.figures.materialCost)} · each {money(advice.figures.costPerUnit)} · margin {advice.figures.marginPercent != null ? `${advice.figures.marginPercent}%` : '—'}</Text>
                     {advice.figures.lines.slice(0, 8).map(l => (

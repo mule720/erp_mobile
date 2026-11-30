@@ -182,14 +182,14 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={s.amount}>{fmt(p.price ?? p.unit_price)}</Text>
                       <Text style={[s.sub, { marginTop: 3, color: lowStock ? '#DC2626' : '#64748B' }]}>Stock: {p.stock ?? '–'}</Text>
-                      {lowStock && <Text style={{ fontSize: 11, color: '#DC2626', fontWeight: '700' }}>LOW</Text>}
+                      {!!lowStock && <Text style={{ fontSize: 11, color: '#DC2626', fontWeight: '700' }}>LOW</Text>}
                     </View>
                     <Text style={{ color: '#94A3B8', fontSize: 16, marginRight: 2 }}>{isOpen ? '▲' : '▼'}</Text>
                   </View>
                 </TouchableOpacity>
 
                 {/* Inline expanded details */}
-                {isOpen && (
+                {!!isOpen && (
                   <View style={{ backgroundColor: '#F8FAFC', paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: i < filtered.length - 1 ? 1 : 0, borderBottomColor: '#E2E8F0' }}>
                     {([
                       ['SKU', p.sku],
@@ -298,7 +298,7 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             {selected.description ? (
               <View style={[s.card, { marginTop: 12 }]}>
@@ -579,8 +579,8 @@ function ExpiryTab({ tenantId }: { tenantId: string }) {
               <View style={[s.row, s.border]}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.main}>{b.product || b.productName}</Text>
-                  {b.sku && <Text style={s.sub}>SKU: {b.sku}</Text>}
-                  {b.batchNumber && <Text style={s.sub}>Batch: {b.batchNumber}</Text>}
+                  {!!b.sku && <Text style={s.sub}>SKU: {b.sku}</Text>}
+                  {!!b.batchNumber && <Text style={s.sub}>Batch: {b.batchNumber}</Text>}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <View style={[s.chip, { borderColor: STATUS_COLOR[b.status] || '#64748B', paddingHorizontal: 8, paddingVertical: 2 }]}>
@@ -592,8 +592,8 @@ function ExpiryTab({ tenantId }: { tenantId: string }) {
                 </View>
               </View>
               <View style={s.row}>
-                {b.expiryDate && <Text style={s.sub}>Expires: {b.expiryDate}</Text>}
-                {b.warehouse && <Text style={[s.sub, { marginLeft: 12 }]}><Ionicons name="location-outline" size={12} color="#64748B" /> {b.warehouse}</Text>}
+                {!!b.expiryDate && <Text style={s.sub}>Expires: {b.expiryDate}</Text>}
+                {!!b.warehouse && <Text style={[s.sub, { marginLeft: 12 }]}><Ionicons name="location-outline" size={12} color="#64748B" /> {b.warehouse}</Text>}
               </View>
             </View>
           ))}

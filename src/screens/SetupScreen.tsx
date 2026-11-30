@@ -90,7 +90,7 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
           <Text style={s.logoTxt}>{company?.name?.[0]?.toUpperCase() || '?'}</Text>
         </View>
         <Text style={s.companyName}>{company?.name || 'Company'}</Text>
-        {company?.currency && <Text style={s.sub}>{company.currency}</Text>}
+        {!!company?.currency && <Text style={s.sub}>{company.currency}</Text>}
       </View>
 
       <Text style={s.sectionTitle}>Company Information</Text>
@@ -185,8 +185,8 @@ function UsersTab({ tenantId }: { tenantId: string }) {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.main}>{name}</Text>
-                  {email && <Text style={s.sub}>{email}</Text>}
-                  {roles && <Text style={s.sub2}>{roles}</Text>}
+                  {!!email && <Text style={s.sub}>{email}</Text>}
+                  {!!roles && <Text style={s.sub2}>{roles}</Text>}
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <StatusBadge status={u.isActive ? 'active' : 'inactive'} />
@@ -201,7 +201,7 @@ function UsersTab({ tenantId }: { tenantId: string }) {
           })}
         </View>
       </ScrollView>
-      {isAdmin && <FAB onPress={() => setShowInvite(true)} />}
+      {!!isAdmin && <FAB onPress={() => setShowInvite(true)} />}
 
       <FormModal visible={showInvite} title="Invite User" onClose={() => setShowInvite(false)} onSubmit={invite} submitting={saving} submitLabel="Send Invite">
         <Field label="Email Address" value={form.email} onChangeText={v => setForm(f => ({ ...f, email: v }))} keyboardType="email-address" required placeholder="user@example.com" />
@@ -247,7 +247,7 @@ function RolesTab({ tenantId }: { tenantId: string }) {
             <TouchableOpacity key={r.id} style={[s.row, i < roles.length - 1 && s.border]} onPress={() => setSelected(r)} activeOpacity={0.7}>
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{r.name}</Text>
-                {r.description && <Text style={s.sub} numberOfLines={1}>{r.description}</Text>}
+                {!!r.description && <Text style={s.sub} numberOfLines={1}>{r.description}</Text>}
               </View>
               <View style={s.permBadge}>
                 <Text style={s.permBadgeTxt}>{r.permissions?.length ?? 0} perms</Text>
@@ -257,13 +257,13 @@ function RolesTab({ tenantId }: { tenantId: string }) {
         </View>
       </ScrollView>
 
-      {selected && (
+      {!!selected && (
         <View style={s.permSheet}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
             <Text style={{ fontSize: 15, fontWeight: '700', color: NAVY }}>{selected.name}</Text>
             <TouchableOpacity onPress={() => setSelected(null)}><Text style={{ color: '#64748B', fontSize: 16 }}>✕</Text></TouchableOpacity>
           </View>
-          {selected.description && <Text style={[s.sub, { marginBottom: 8 }]}>{selected.description}</Text>}
+          {!!selected.description && <Text style={[s.sub, { marginBottom: 8 }]}>{selected.description}</Text>}
           <ScrollView style={{ maxHeight: 200 }}>
             {(selected.permissions || []).length === 0 ? <Empty msg="No permissions" /> : (selected.permissions || []).map((p: any, i: number) => (
               <Text key={i} style={[s.sub, { paddingVertical: 3 }]}>- {p.name}</Text>

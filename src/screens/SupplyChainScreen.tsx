@@ -128,7 +128,7 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{po.poNumber}</Text>
                 <Text style={s.sub}>{po.supplier} · {po.date?.slice(0, 10)}</Text>
-                {po.expected && <Text style={s.sub2}>Expected: {po.expected?.slice(0, 10)}</Text>}
+                {!!po.expected && <Text style={s.sub2}>Expected: {po.expected?.slice(0, 10)}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={s.amount}>{fmt(po.totalAmount, po.currency)}</Text>
@@ -145,7 +145,7 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.poNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['Supplier', selected.supplier], ['Date', selected.date?.slice(0, 10)], ['Expected', selected.expected?.slice(0, 10)], ['Total', fmt(selected.totalAmount || selected.total, selected.currency)], ['Status', selected.status]].filter(([, v]) => v).map(([l, v]) => (
@@ -258,8 +258,8 @@ function SuppliersTab({ tenantId }: { tenantId: string }) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{sup.name}</Text>
-                {sup.email && <Text style={s.sub}>{sup.email}</Text>}
-                {sup.phone && <Text style={s.sub2}>{sup.phone}</Text>}
+                {!!sup.email && <Text style={s.sub}>{sup.email}</Text>}
+                {!!sup.phone && <Text style={s.sub2}>{sup.phone}</Text>}
               </View>
               <Text style={{ fontSize: 12, color: '#94A3B8' }}>{sup.currency}</Text>
             </TouchableOpacity>
@@ -273,7 +273,7 @@ function SuppliersTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['Email', selected.email], ['Phone', selected.phone], ['Address', selected.address], ['Tax #', selected.taxNumber], ['Payment Terms', selected.paymentTerms ? `${selected.paymentTerms} days` : undefined], ['Currency', selected.currency]].filter(([, v]) => v).map(([l, v]) => (
@@ -364,13 +364,13 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
               <TouchableOpacity key={p.id} style={[s.row, i < filtered.length - 1 && s.border]} onPress={() => setSelected(p)} activeOpacity={0.7}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.main}>{p.name}</Text>
-                  {p.sku && <Text style={s.sub}>SKU: {p.sku}</Text>}
-                  {p.category && <Text style={s.sub2}>{p.category}</Text>}
+                  {!!p.sku && <Text style={s.sub}>SKU: {p.sku}</Text>}
+                  {!!p.category && <Text style={s.sub2}>{p.category}</Text>}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={s.amount}>{fmt(p.price ?? p.unit_price)}</Text>
                   <Text style={[s.sub, { marginTop: 3, color: lowStock ? '#DC2626' : '#64748B' }]}>Stock: {p.stock ?? '–'}</Text>
-                  {lowStock && <Text style={{ fontSize: 11, color: '#DC2626', fontWeight: '700' }}>LOW</Text>}
+                  {!!lowStock && <Text style={{ fontSize: 11, color: '#DC2626', fontWeight: '700' }}>LOW</Text>}
                 </View>
               </TouchableOpacity>
             );
@@ -384,7 +384,7 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['SKU', selected.sku], ['Category', selected.category], ['Unit Price', fmt(selected.price ?? selected.unit_price)], ['Cost Price', fmt(selected.cost)], ['Stock Level', String(selected.stock ?? '–')], ['Reorder Point', String(selected.reorderPoint ?? '–')]].filter(([, v]) => v && v !== 'undefined').map(([l, v]) => (
@@ -457,7 +457,7 @@ function InventoryTab({ tenantId }: { tenantId: string }) {
                     <Text style={s.main}>{w.name}</Text>
                     <Text style={s.sub}>{w.usedCapacity}/{w.capacity} units</Text>
                   </View>
-                  {w.location && <Text style={s.sub2}>{w.location}</Text>}
+                  {!!w.location && <Text style={s.sub2}>{w.location}</Text>}
                   <View style={s.progressBg}>
                     <View style={[s.progressFill, { width: `${pct}%` as any, backgroundColor: pct > 80 ? '#DC2626' : GOLD }]} />
                   </View>
@@ -474,7 +474,7 @@ function InventoryTab({ tenantId }: { tenantId: string }) {
             <View style={[s.alertDot, { backgroundColor: p.stockLevel === 0 ? '#DC2626' : '#F59E0B' }]} />
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{p.name}</Text>
-              {p.sku && <Text style={s.sub}>{p.sku}</Text>}
+              {!!p.sku && <Text style={s.sub}>{p.sku}</Text>}
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={{ fontSize: 16, fontWeight: '800', color: '#DC2626' }}>{p.stock}</Text>
@@ -566,13 +566,13 @@ export function StockCountTab({ tenantId }: { tenantId: string }) {
               </View>
             ))}
           </View>
-          {editable && <Text style={{ fontSize: 12, color: '#64748B', marginHorizontal: 16, marginBottom: 16 }}>Items you leave blank keep their recorded quantity. Completing changes the stock and the books.</Text>}
+          {!!editable && <Text style={{ fontSize: 12, color: '#64748B', marginHorizontal: 16, marginBottom: 16 }}>Items you leave blank keep their recorded quantity. Completing changes the stock and the books.</Text>}
         </ScrollView>
         <View style={{ flexDirection: 'row', padding: 16, gap: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
           <TouchableOpacity style={[s.actionBtn, { flex: 1, alignItems: 'center', backgroundColor: '#64748B' }]} onPress={() => setActive(null)}>
             <Text style={s.actionBtnTxt}>Back</Text>
           </TouchableOpacity>
-          {editable && (
+          {!!editable && (
             <TouchableOpacity style={[s.actionBtn, { flex: 2, alignItems: 'center', opacity: saving ? 0.5 : 1 }]} onPress={finish} disabled={saving}>
               <Text style={s.actionBtnTxt}>{saving ? 'Saving…' : 'Complete Count'}</Text>
             </TouchableOpacity>
@@ -725,13 +725,13 @@ function ThreeWayMatchTab({ tenantId }: { tenantId: string }) {
       </ScrollView>
       {bills.length === 0 && <Empty msg="No supplier bills to match." />}
 
-      {selectedId && (
+      {!!selectedId && (
         <View style={{ marginHorizontal: 16, marginTop: 16 }}>
           <ActionBtn label={running ? 'Matching…' : 'Run Three-Way Match'} onPress={run} />
         </View>
       )}
 
-      {result && (
+      {!!result && (
         <>
           <Text style={s.sectionTitle}>Result: {result.status === 'matched' ? '✓ Matched' : '⚠ Exception'}</Text>
           <View style={[s.card, { marginBottom: 16 }]}>

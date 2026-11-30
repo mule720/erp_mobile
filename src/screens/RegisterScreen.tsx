@@ -259,7 +259,7 @@ export default function RegisterScreen({ navigation }: any) {
                     secureTextEntry={f.secure && !showPassword}
                     autoComplete={f.key === 'email' ? 'email' : f.secure ? 'password' : undefined}
                   />
-                  {f.secure && (
+                  {!!f.secure && (
                     <TouchableOpacity onPress={() => setShowPassword(v => !v)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                       accessibilityRole="button" accessibilityLabel={showPassword ? 'Hide password' : 'Show password'} style={{ paddingHorizontal: 10 }}>
                       <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={19} color={COLORS.subtle} />

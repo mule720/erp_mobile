@@ -95,8 +95,8 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{c.name}</Text>
-                {c.email && <Text style={s.sub}>{c.email}</Text>}
-                {c.phone && <Text style={s.sub2}>{c.phone}</Text>}
+                {!!c.email && <Text style={s.sub}>{c.email}</Text>}
+                {!!c.phone && <Text style={s.sub2}>{c.phone}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 {c.balance != null && <Text style={[s.amount, { color: c.balance < 0 ? '#DC2626' : NAVY }]}>{fmt(c.balance, c.currency)}</Text>}
@@ -113,14 +113,14 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={s.avatarBig}>
               <View style={[s.avatarCircle, { backgroundColor: '#FEF3C7' }]}>
                 <Text style={[s.avatarBigTxt, { color: '#D97706' }]}>{selected.name?.[0]?.toUpperCase()}</Text>
               </View>
               <Text style={s.customerName}>{selected.name}</Text>
-              {selected.email && <Text style={s.customerEmail}>{selected.email}</Text>}
+              {!!selected.email && <Text style={s.customerEmail}>{selected.email}</Text>}
             </View>
             <View style={[s.card, { marginTop: 0 }]}>
               {[['Phone', selected.phone], ['Address', selected.address], ['Tax Number', selected.taxNumber], ['Payment Terms', selected.paymentTerms ? `${selected.paymentTerms} days` : undefined], ['Currency', selected.currency], ['Balance', selected.balance != null ? fmt(selected.balance, selected.currency) : undefined], ['Credit Limit', selected.creditLimit > 0 ? fmt(selected.creditLimit, selected.currency) : undefined]].filter(([, v]) => v).map(([l, v]) => (
@@ -261,10 +261,10 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
               <View style={[s.leadDot, { backgroundColor: STATUS_COLOR[lead.stage] || '#64748B' }]} />
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{lead.name}</Text>
-                {lead.source && <Text style={s.sub}>{lead.source}</Text>}
+                {!!lead.source && <Text style={s.sub}>{lead.source}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                {lead.estimatedValue && <Text style={s.amount}>{fmt(lead.estimatedValue)}</Text>}
+                {!!lead.estimatedValue && <Text style={s.amount}>{fmt(lead.estimatedValue)}</Text>}
                 <StatusBadge status={lead.stage} />
               </View>
             </TouchableOpacity>
@@ -278,7 +278,7 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['Source', selected.source], ['Stage', selected.stage], ['Score', selected.score], ['Est. Value', selected.estimatedValue ? fmt(selected.estimatedValue) : undefined]].filter(([, v]) => v).map(([l, v]) => (

@@ -32,12 +32,12 @@ export default function ModuleTabs({ tabs, active, onChange }: Props) {
               activeOpacity={0.7}
             >
               <Text style={[s.label, isActive && s.labelActive]}>{tab.label}</Text>
-              {isActive && <View style={s.indicator} />}
+              {!!isActive && <View style={s.indicator} />}
             </TouchableOpacity>
           );
         })}
       </ScrollView>
-      {more && <View pointerEvents="none" style={s.more}><Ionicons name="chevron-forward" size={16} color="#64748B" /></View>}
+      {!!more && <View pointerEvents="none" style={s.more}><Ionicons name="chevron-forward" size={16} color="#64748B" /></View>}
     </View>
   );
 }

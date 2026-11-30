@@ -105,7 +105,7 @@ export function AddRecipesModal({ visible, onClose, onDone }: { visible: boolean
                   </View>
                 </TouchableOpacity>
               ))}
-              {report && (
+              {!!report && (
                 <View style={s.report}>
                   <Text style={s.name}>{report.recipes.length} would be added: {report.recipeItemsCreated} new product{report.recipeItemsCreated === 1 ? '' : 's'}, {report.recipeItemsMatched} already there.</Text>
                   <Text style={s.hint}>{report.ingredientsCreated.length} new material{report.ingredientsCreated.length === 1 ? '' : 's'}, {report.ingredientsMatched.length} matched to materials you have. Nothing is saved yet.</Text>

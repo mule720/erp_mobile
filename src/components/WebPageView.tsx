@@ -83,7 +83,7 @@ export default function WebPageView({ path, title, onClose }: { path: string; ti
               return false;
             }}
           />
-          {loading && <View style={s.loadingBar} />}
+          {!!loading && <View style={s.loadingBar} />}
         </View>
       )}
     </View>

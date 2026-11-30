@@ -79,7 +79,7 @@ export default function SetupAdvisorScreen() {
         {!!done && <Text style={st.ok}>{done}</Text>}
       </View>
 
-      {s && (
+      {!!s && (
         <View style={[st.card, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', borderWidth: 1 }]}>
           <Text style={st.summary}>{s.summary}</Text>
           {s.lines.map(l => (

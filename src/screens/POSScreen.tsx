@@ -347,7 +347,7 @@ export default function POSScreen() {
             <Text style={s.receiptTitle}>{lastReceipt.notSent ? 'Saved on this phone' : lastReceipt.waiting === 'credit' ? 'Sold on credit: not paid yet'
               : lastReceipt.waiting === 'tap' ? 'Waiting for the tap' : lastReceipt.waiting ? 'Waiting for payment' : 'Payment Successful'}</Text>
             <Text style={s.receiptNum}>{lastReceipt.receiptNumber}</Text>
-            {lastReceipt.notSent && <Text style={s.receiptNum}>Not yet in your books. It will be sent when the connection returns.</Text>}
+            {!!lastReceipt.notSent && <Text style={s.receiptNum}>Not yet in your books. It will be sent when the connection returns.</Text>}
             {(lastReceipt.waiting === 'payment' || lastReceipt.waiting === 'tap') && <Text style={[s.receiptNum, { textAlign: 'center' }]}>Check the payment has arrived before you hand over the goods.</Text>}
             {!!lastReceipt.zra && <Text style={s.receiptNum}>{lastReceipt.zra}</Text>}
           </View>
@@ -444,7 +444,7 @@ export default function POSScreen() {
                 )}
               </TouchableOpacity>
               {/* once chosen, the number can be changed or typed right here */}
-              {inCart && (
+              {!!inCart && (
                 <View style={{ marginTop: 8 }}>
                   <QtyStepper qty={inCart.qty} name={p.name} onChange={qty => updateQty(p.id, qty)} />
                 </View>
@@ -526,7 +526,7 @@ export default function POSScreen() {
               </TouchableOpacity>
             ))}
           </View>
-          {isB2B && (
+          {!!isB2B && (
             <>
               <TextInput style={s.payInput} value={buyerTpin} onChangeText={setBuyerTpin} maxLength={10} keyboardType="number-pad" placeholder={`Buyer ${getLabels().tax_id} (10 characters)`} placeholderTextColor="#94A3B8" />
               <TextInput style={s.payInput} value={buyerName} onChangeText={setBuyerName} placeholder="Company name" placeholderTextColor="#94A3B8" />

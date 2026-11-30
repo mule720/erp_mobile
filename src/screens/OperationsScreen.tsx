@@ -148,7 +148,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[NAVY]} />}>
-        {summary && (
+        {!!summary && (
           <View style={{ flexDirection: 'row', paddingHorizontal: 12, paddingTop: 12, gap: 8 }}>
             {(['draft', 'paid', 'overdue', 'total'] as const).map(k => (
               <View key={k} style={[s.statCard, { borderTopColor: STATUS_COLORS[k] }]}>
@@ -184,7 +184,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.invoiceNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['Customer', selected.customerName], ['Date', selected.invoiceDate?.slice(0, 10)], ['Due', selected.dueDate?.slice(0, 10)], ['Total', fmt(selected.totalAmount, selected.currency)], ['Status', selected.status]].map(([l, v]) => (
@@ -325,7 +325,7 @@ function SalesOrdersTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.orderNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['Customer', selected.customer?.name || selected.customerName], ['Date', selected.orderDate?.slice(0, 10)], ['Delivery', selected.expectedDeliveryDate?.slice(0, 10)], ['Total', fmt(selected.totalAmount, selected.currency)], ['Status', selected.status]].filter(([, v]) => v).map(([l, v]) => (
@@ -422,7 +422,7 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{q.quoteNumber}</Text>
                 <Text style={s.sub}>{q.customerName} · {q.quoteDate?.slice(0, 10)}</Text>
-                {q.expiryDate && <Text style={s.sub2}>Expires: {q.expiryDate?.slice(0, 10)}</Text>}
+                {!!q.expiryDate && <Text style={s.sub2}>Expires: {q.expiryDate?.slice(0, 10)}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={s.amount}>{fmt(q.totalAmount, q.currency)}</Text>
@@ -439,7 +439,7 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.quoteNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[['Customer', selected.customerName], ['Date', selected.quoteDate?.slice(0, 10)], ['Expires', selected.expiryDate?.slice(0, 10)], ['Total', fmt(selected.totalAmount, selected.currency)], ['Status', selected.status]].filter(([, v]) => v).map(([l, v]) => (
@@ -502,7 +502,7 @@ function CreditNotesTab({ tenantId }: { tenantId: string }) {
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{n.creditNoteNumber}</Text>
               <Text style={s.sub}>{n.customerName} · {n.date?.slice(0, 10)}</Text>
-              {n.reason && <Text style={s.sub2}>{n.reason}</Text>}
+              {!!n.reason && <Text style={s.sub2}>{n.reason}</Text>}
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={s.amount}>{fmt(n.totalAmount, n.currency)}</Text>

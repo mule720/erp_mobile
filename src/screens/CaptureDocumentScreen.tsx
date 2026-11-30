@@ -197,7 +197,7 @@ export default function CaptureDocumentScreen({ onNavigate }: { onNavigate?: (ke
           {Platform.OS === 'web' && (
             <TouchableOpacity style={s.primary} onPress={pickFile} disabled={busy}><Ionicons name="document-attach-outline" size={18} color="#fff" /><Text style={s.primaryTxt}>Choose a photo or PDF</Text></TouchableOpacity>
           )}
-          {busy && <View style={s.reading}><ActivityIndicator /><Text style={s.p}>Reading the document…</Text></View>}
+          {!!busy && <View style={s.reading}><ActivityIndicator /><Text style={s.p}>Reading the document…</Text></View>}
           {!!error && <Text style={s.err}>{error}</Text>}
         </View>
       ) : (

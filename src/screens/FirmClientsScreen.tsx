@@ -97,7 +97,7 @@ export default function FirmClientsScreen() {
         <Text style={s.body}>This month: <Text style={s.bold}>{P.kw(ov.price.perMonth)}</Text></Text>
       </View>
 
-      {ov.canManage && (
+      {!!ov.canManage && (
         <View style={s.card}>
           <Text style={s.title}>Add a company</Text>
           <View style={s.row}>
@@ -112,7 +112,7 @@ export default function FirmClientsScreen() {
                 : <TouchableOpacity style={s.btnSmall} onPress={() => { setAsking(f); setPicked(['accounting']); }}><Text style={s.btnTxt}>Ask</Text></TouchableOpacity>}
             </View>
           ))}
-          {asking && (
+          {!!asking && (
             <View style={s.ask}>
               <Text style={s.bold}>Ask {asking.name} to let you work in:</Text>
               <View style={s.chips}>
@@ -159,8 +159,8 @@ export default function FirmClientsScreen() {
               )}
               <View style={[s.row, { marginTop: 8 }]}>
                 {c.status === 'authorised' && <TouchableOpacity style={s.btnSmall} disabled={busy} onPress={() => open(c)}><Ionicons name="log-in-outline" size={14} color="#fff" /><Text style={s.btnTxt}> Open books</Text></TouchableOpacity>}
-                {ov.canManage && <TouchableOpacity style={s.btnGhost} onPress={() => { setGrouping(c); setGroupName(c.group); }}><Text style={s.ghostTxt}>Group</Text></TouchableOpacity>}
-                {ov.canManage && <TouchableOpacity style={s.btnGhost} disabled={busy} onPress={() => remove(c)}><Text style={[s.ghostTxt, { color: COLORS.danger }]}>Remove</Text></TouchableOpacity>}
+                {!!ov.canManage && <TouchableOpacity style={s.btnGhost} onPress={() => { setGrouping(c); setGroupName(c.group); }}><Text style={s.ghostTxt}>Group</Text></TouchableOpacity>}
+                {!!ov.canManage && <TouchableOpacity style={s.btnGhost} disabled={busy} onPress={() => remove(c)}><Text style={[s.ghostTxt, { color: COLORS.danger }]}>Remove</Text></TouchableOpacity>}
               </View>
             </View>
           ))}

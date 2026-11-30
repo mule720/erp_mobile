@@ -398,7 +398,7 @@ function OverviewTab({ tenantId }: { tenantId: string }) {
           <View key={i} style={[s.row, i < Math.min(expenses.length, 8) - 1 && s.border]}>
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{e.name}</Text>
-              {e.accountCode && <Text style={s.sub}>{e.accountCode}</Text>}
+              {!!e.accountCode && <Text style={s.sub}>{e.accountCode}</Text>}
             </View>
             <Text style={s.amount}>{fmtK(e.amount)}</Text>
           </View>
@@ -494,7 +494,7 @@ function JournalsTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>Journal Entry</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[
@@ -639,7 +639,7 @@ function PaymentsTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{p.customerName || p.supplierName || 'Unknown'}</Text>
                 <Text style={s.sub}>{p.reference} · {p.date?.slice(0, 10)}</Text>
-                {p.paymentMethod && <Text style={s.sub2}>{p.paymentMethod}</Text>}
+                {!!p.paymentMethod && <Text style={s.sub2}>{p.paymentMethod}</Text>}
               </View>
               <Text style={[s.amount, { color: view === 'customer' ? '#16A34A' : '#DC2626' }]}>{cur()}{fmt(p.amount)}</Text>
             </View>
@@ -741,7 +741,7 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{c.description}</Text>
                 <Text style={s.sub}>{c.employeeName} · {c.date?.slice(0, 10)}</Text>
-                {c.category && <Text style={s.sub2}>{c.category}</Text>}
+                {!!c.category && <Text style={s.sub2}>{c.category}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={s.amount}>{cur()}{fmt(c.amount)}</Text>
@@ -758,7 +758,7 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>Expense Claim</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[
@@ -858,7 +858,7 @@ function PettyCashTab({ tenantId }: { tenantId: string }) {
             >
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{f.name}</Text>
-                {f.custodian && <Text style={s.sub}>Custodian: {f.custodian}</Text>}
+                {!!f.custodian && <Text style={s.sub}>Custodian: {f.custodian}</Text>}
               </View>
               <Text style={s.amount}>{f.currency} {Number(f.balance).toLocaleString()}</Text>
             </TouchableOpacity>
@@ -884,7 +884,7 @@ function PettyCashTab({ tenantId }: { tenantId: string }) {
         </View>
       </ScrollView>
 
-      {selectedFloat && <FAB onPress={() => setShowVoucher(true)} />}
+      {!!selectedFloat && <FAB onPress={() => setShowVoucher(true)} />}
 
       <FormModal visible={showVoucher} title={`New Voucher — ${selectedFloat?.name}`} onClose={() => setShowVoucher(false)} onSubmit={postVoucher} submitting={saving}>
         <Field label="Amount" value={form.amount} onChangeText={v => setForm(f => ({ ...f, amount: v }))} keyboardType="decimal-pad" required />
@@ -944,7 +944,7 @@ function BankRecTab({ tenantId }: { tenantId: string }) {
             <View style={{ flex: 1 }}>
               <Text style={s.main}>{a.name}</Text>
               <Text style={s.sub}>{[a.bankName, a.accountNumber].filter(Boolean).join(' · ')}</Text>
-              {a.lastReconciledDate && <Text style={s.sub2}>Last reconciled: {a.lastReconciledDate}</Text>}
+              {!!a.lastReconciledDate && <Text style={s.sub2}>Last reconciled: {a.lastReconciledDate}</Text>}
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={s.amount}>{cur()}{fmt(a.statementBalance)}</Text>
@@ -1031,7 +1031,7 @@ function ReportsTab({ tenantId }: { tenantId: string }) {
       </View>
 
       {/* Report results */}
-      {selected && (
+      {!!selected && (
         <>
           <Text style={s.sectionTitle}>{REPORTS.find(r => r.key === selected)?.label}</Text>
           {loading ? <Loader /> : data ? (
@@ -1197,7 +1197,7 @@ function CostingTab({ tenantId }: { tenantId: string }) {
               <View style={s.row}>
                 <View style={{ flex: 1 }}>
                   <Text style={s.main}>{c.name}</Text>
-                  {c.code && <Text style={s.sub}>{c.code}</Text>}
+                  {!!c.code && <Text style={s.sub}>{c.code}</Text>}
                   {!!c.description && <Text style={s.sub2}>{c.description}</Text>}
                 </View>
                 <StatusBadge status={c.isActive ? 'active' : 'inactive'} />

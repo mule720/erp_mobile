@@ -93,7 +93,7 @@ export default function ModulePicker({ cycle, chosen, onChange, plans, onUsePlan
               <Text style={s.name}>{m.name}</Text>
               <Text style={s.does}>{GUIDE[m.code].does}</Text>
               <Text style={s.price}>{kw(price(m))} <Text style={s.does}>{unit}</Text></Text>
-              {pulledIn && <Text style={s.note}>Included because something you chose needs it</Text>}
+              {!!pulledIn && <Text style={s.note}>Included because something you chose needs it</Text>}
               {!pulledIn && alsoNeeds.length > 0 && <Text style={s.does}>Needs {alsoNeeds.map((c) => byCode[c].name).join(', ')}</Text>}
             </View>
           </TouchableOpacity>
@@ -110,7 +110,7 @@ export default function ModulePicker({ cycle, chosen, onChange, plans, onUsePlan
             <Text style={s.does}>Includes 2 users, 1 branch and 1 warehouse.</Text>
           </>
         )}
-        {better && (
+        {!!better && (
           <TouchableOpacity style={s.better} onPress={() => onUsePlan(better.code)} accessibilityRole="button">
             <Text style={s.betterText}>The {better.name} plan includes all of these for {kw(better.monthly)} a month instead of {kw(monthlyTotal)}. Tap to use {better.name}.</Text>
           </TouchableOpacity>

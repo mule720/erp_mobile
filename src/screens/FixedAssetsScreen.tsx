@@ -111,7 +111,7 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{a.name}</Text>
                 <Text style={s.sub}>{a.category || 'Uncategorised'} · {a.acquisitionDate}</Text>
-                {a.location && <Text style={s.sub2}>{a.location}</Text>}
+                {!!a.location && <Text style={s.sub2}>{a.location}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={s.amount}>{fmt(a.bookValue)}</Text>
@@ -128,7 +128,7 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[
@@ -382,7 +382,7 @@ function MaintenanceTab({ tenantId }: { tenantId: string }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{r.asset?.name}</Text>
                 <Text style={s.sub}>{r.maintenanceType} · {r.scheduledDate?.slice(0, 10)}</Text>
-                {r.description && <Text style={s.sub2} numberOfLines={1}>{r.description}</Text>}
+                {!!r.description && <Text style={s.sub2} numberOfLines={1}>{r.description}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 {r.cost != null && <Text style={s.amount}>{fmt(r.cost)}</Text>}
@@ -399,7 +399,7 @@ function MaintenanceTab({ tenantId }: { tenantId: string }) {
           <Text style={s.modalTitle}>{selected?.asset?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
         </SafeHeader>
-        {selected && (
+        {!!selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[
