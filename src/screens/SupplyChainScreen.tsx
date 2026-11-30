@@ -1,3 +1,5 @@
+import PickField from '../components/PickField';
+import StockAdjustForm from '../components/StockAdjustForm';
 import SafeHeader from '../components/SafeHeader';
 import { currencyChoices, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
@@ -7,7 +9,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert, RefreshControl, TextInput,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 const parseList = (v: any): any[] => Array.isArray(v) ? v : (typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return []; } })() : []);
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
@@ -57,8 +59,9 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
 
   const [form, setForm] = useState({
     supplierId: '', supplierName: '', orderDate: today(), expectedDeliveryDate: '', currency: getCurrency(), notes: '',
-    lines: [{ description: '', quantity: '1', unitPrice: '', unit: 'pcs' }],
+    lines: [{ productId: '', quantity: '1', unitPrice: '' }],
   });
+  const [products, setProducts] = useState<any[]>([]);
   const [receiveForm, setReceiveForm] = useState({ receivedDate: today(), notes: '' });
 
   const load = useCallback(async () => {
@@ -69,6 +72,7 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
       ]);
       setPos(parseList(pData?.supplyChainPurchaseOrders));
       setSuppliers(parseList(sData?.supplyChainSuppliers));
+      gql<any>(`{ supplyChainProducts }`).then(d => setProducts(parseList(d?.supplyChainProducts))).catch(() => {});
     } catch {} finally { setLoading(false); }
   }, [tenantId]);
 
@@ -77,39 +81,40 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
   const setLine = (i: number, k: string, v: string) => setForm(f => ({ ...f, lines: f.lines.map((l, j) => j === i ? { ...l, [k]: v } : l) }));
 
   const createPO = async () => {
-    if (!form.supplierId && !form.supplierName) { Alert.alert('Error', 'Select or enter supplier'); return; }
+    const lines = form.lines.filter(l => l.productId);
+    if (!form.supplierId || lines.length === 0) { Alert.alert('Error', 'Choose the supplier and at least one product'); return; }
+    if (lines.some(l => !((parseFloat(l.quantity) || 0) > 0))) { Alert.alert('Error', 'Each line needs a quantity above zero'); return; }
     setSaving(true);
     try {
       const poData: any = {
-        supplierId: form.supplierId || undefined,
-        supplierName: form.supplierName,
-        orderDate: form.orderDate,
+        supplierId: form.supplierId,
+        poDate: form.orderDate,
         expectedDeliveryDate: form.expectedDeliveryDate || undefined,
         currency: form.currency,
         notes: form.notes,
-        lines: form.lines.map(l => ({ description: l.description, quantity: parseFloat(l.quantity) || 1, unitPrice: parseFloat(l.unitPrice) || 0, unit: l.unit })),
+        lines: lines.map(l => ({ productId: l.productId, quantity: parseFloat(l.quantity), ...(l.unitPrice.trim() ? { unitPrice: parseFloat(l.unitPrice) || 0 } : {}) })),
       };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){createPurchaseOrder(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: poData });
+      await act(`mutation($t:UUID!,$d:GenericScalar!){createPurchaseOrder(tenantId:$t,inputJson:$d)}`, { t: tenantId, d: poData });
       setShowCreate(false);
-      setForm({ supplierId: '', supplierName: '', orderDate: today(), expectedDeliveryDate: '', currency: getCurrency(), notes: '', lines: [{ description: '', quantity: '1', unitPrice: '', unit: 'pcs' }] });
+      setForm({ supplierId: '', supplierName: '', orderDate: today(), expectedDeliveryDate: '', currency: getCurrency(), notes: '', lines: [{ productId: '', quantity: '1', unitPrice: '' }] });
       load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+    } catch (e: any) { Alert.alert('Order not created', e.message); } finally { setSaving(false); }
   };
 
   const approvePO = async (po: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!){postPurchaseOrder(poId:$id){ok error}}`, { id: po.id });
+      await act(`mutation($id:UUID!){postPurchaseOrder(purchaseOrderId:$id)}`, { id: po.id });
       setSelected(null); load();
-    } catch (e: any) { Alert.alert('Error', e.message); }
+    } catch (e: any) { Alert.alert('Not approved', e.message); }
   };
 
   const receiveGoods = async () => {
     setSaving(true);
     try {
-      const data: any = { poId: selected.id, receivedDate: receiveForm.receivedDate, notes: receiveForm.notes };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){receivePurchaseOrderGoods(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      await act(`mutation($id:UUID!,$d:GenericScalar!){receivePurchaseOrderGoods(purchaseOrderId:$id,inputJson:$d)}`,
+        { id: selected.id, d: { receivedDate: receiveForm.receivedDate, notes: receiveForm.notes } });
       setShowReceive(false); setSelected(null); load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+    } catch (e: any) { Alert.alert('Goods not received', e.message); } finally { setSaving(false); }
   };
 
   if (loading) return <Loader />;
@@ -163,7 +168,6 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
           const sup = suppliers.find(x => x.id === v);
           setForm(f => ({ ...f, supplierId: v, supplierName: sup?.name || '' }));
         }} options={suppliers.map(sup => ({ label: sup.name, value: sup.id }))} />
-        <Field label="Or Enter Supplier Name" value={form.supplierName} onChangeText={v => setForm(f => ({ ...f, supplierName: v }))} placeholder="Type supplier name" />
         <Section title="Dates" />
         <Field label="Order Date" value={form.orderDate} onChangeText={v => setForm(f => ({ ...f, orderDate: v }))} required placeholder="YYYY-MM-DD" />
         <Field label="Expected Delivery" value={form.expectedDeliveryDate} onChangeText={v => setForm(f => ({ ...f, expectedDeliveryDate: v }))} placeholder="YYYY-MM-DD" />
@@ -175,21 +179,21 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
               <Text style={{ fontSize: 12, fontWeight: '600', color: '#64748B' }}>Line {i + 1}</Text>
               {form.lines.length > 1 && <TouchableOpacity onPress={() => setForm(f => ({ ...f, lines: f.lines.filter((_, j) => j !== i) }))}><Text style={{ color: '#DC2626', fontSize: 13 }}>Remove</Text></TouchableOpacity>}
             </View>
-            <Field label="Description" value={line.description} onChangeText={v => setLine(i, 'description', v)} placeholder="Item / product" />
+            <PickField label="Product" value={line.productId} items={products} onPick={(id: string) => setLine(i, 'productId', id)} />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <View style={{ flex: 1 }}><Field label="Qty" value={line.quantity} onChangeText={v => setLine(i, 'quantity', v)} keyboardType="decimal-pad" /></View>
-              <View style={{ flex: 2 }}><Field label="Unit Price" value={line.unitPrice} onChangeText={v => setLine(i, 'unitPrice', v)} keyboardType="decimal-pad" /></View>
-              <View style={{ flex: 1 }}><Field label="Unit" value={line.unit} onChangeText={v => setLine(i, 'unit', v)} /></View>
+              <View style={{ flex: 2 }}><Field label="Unit price (blank = cost price)" value={line.unitPrice} onChangeText={v => setLine(i, 'unitPrice', v)} keyboardType="decimal-pad" /></View>
             </View>
           </View>
         ))}
-        <TouchableOpacity style={s.addLineBtn} onPress={() => setForm(f => ({ ...f, lines: [...f.lines, { description: '', quantity: '1', unitPrice: '', unit: 'pcs' }] }))}>
+        <TouchableOpacity style={s.addLineBtn} onPress={() => setForm(f => ({ ...f, lines: [...f.lines, { productId: '', quantity: '1', unitPrice: '' }] }))}>
           <Text style={s.addLineTxt}>+ Add Line</Text>
         </TouchableOpacity>
         <Field label="Notes" value={form.notes} onChangeText={v => setForm(f => ({ ...f, notes: v }))} multiline />
       </FormModal>
 
       <FormModal visible={showReceive} title="Receive Goods (GRN)" onClose={() => setShowReceive(false)} onSubmit={receiveGoods} submitting={saving} submitLabel="Receive">
+        <Text style={{ fontSize: 13, color: '#475569', marginBottom: 12 }}>This receives everything still outstanding on the order. To receive only part of it, use the website.</Text>
         <Field label="Received Date" value={receiveForm.receivedDate} onChangeText={v => setReceiveForm(f => ({ ...f, receivedDate: v }))} required placeholder="YYYY-MM-DD" />
         <Field label="Notes" value={receiveForm.notes} onChangeText={v => setReceiveForm(f => ({ ...f, notes: v }))} multiline placeholder="Delivery notes..." />
       </FormModal>
@@ -233,8 +237,8 @@ function SuppliersTab({ tenantId }: { tenantId: string }) {
     if (!form.name) { Alert.alert('Error', 'Name required'); return; }
     setSaving(true);
     try {
-      const data = { name: form.name, email: form.email, phone: form.phone, address: form.address, taxNumber: form.taxNumber, paymentTermsDays: parseInt(form.paymentTerms) || 30, currency: form.currency };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){createSupplier(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      const data = { name: form.name, email: form.email, phone: form.phone, address: form.address, taxId: form.taxNumber, paymentTermsDays: parseInt(form.paymentTerms) || 30, currency: form.currency };
+      await act(`mutation($t:UUID!,$d:GenericScalar!){createSupplier(tenantId:$t,inputJson:$d)}`, { t: tenantId, d: data });
       setShowCreate(false); setForm({ name: '', email: '', phone: '', address: '', taxNumber: '', paymentTerms: '30', currency: getCurrency() }); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -324,7 +328,6 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
   const [showAdjust, setShowAdjust] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({ name: '', sku: '', description: '', unitPrice: '', costPrice: '', unit: 'pcs', reorderPoint: '10', category: '', trackStock: 'true' });
-  const [adjForm, setAdjForm] = useState({ quantity: '', adjustmentType: 'add', reason: '' });
 
   const load = useCallback(async () => {
     try {
@@ -341,19 +344,9 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
     if (!form.name) { Alert.alert('Error', 'Name required'); return; }
     setSaving(true);
     try {
-      const data = { name: form.name, sku: form.sku, description: form.description, unitPrice: parseFloat(form.unitPrice) || 0, costPrice: parseFloat(form.costPrice) || 0, unit: form.unit, reorderPoint: parseInt(form.reorderPoint) || 10, category: form.category, trackStock: form.trackStock === 'true' };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){saveSupplyChainProduct(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      const data = { name: form.name, sku: form.sku, description: form.description, sellingPrice: parseFloat(form.unitPrice) || 0, costPrice: parseFloat(form.costPrice) || 0, unit: form.unit, reorderPoint: parseInt(form.reorderPoint) || 10, category: form.category, trackInventory: form.trackStock === 'true' };
+      await act(`mutation($t:UUID!,$d:GenericScalar!){saveSupplyChainProduct(tenantId:$t,inputJson:$d)}`, { t: tenantId, d: data });
       setShowCreate(false); load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
-  };
-
-  const adjustStock = async () => {
-    if (!adjForm.quantity) { Alert.alert('Error', 'Enter quantity'); return; }
-    setSaving(true);
-    try {
-      const data = { productId: selected.id, quantity: parseFloat(adjForm.quantity), adjustmentType: adjForm.adjustmentType, reason: adjForm.reason };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){adjustSupplyChainStock(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
-      setShowAdjust(false); setSelected(null); setAdjForm({ quantity: '', adjustmentType: 'add', reason: '' }); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
 
@@ -423,11 +416,8 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
         <SelectField label="Track Stock" value={form.trackStock} onChange={v => setForm(f => ({ ...f, trackStock: v }))} options={[{ label: 'Yes', value: 'true' }, { label: 'No', value: 'false' }]} />
       </FormModal>
 
-      <FormModal visible={showAdjust} title="Adjust Stock" onClose={() => setShowAdjust(false)} onSubmit={adjustStock} submitting={saving} submitLabel="Adjust">
-        <SelectField label="Adjustment Type" value={adjForm.adjustmentType} onChange={v => setAdjForm(f => ({ ...f, adjustmentType: v }))} options={[{ label: 'Add Stock', value: 'add' }, { label: 'Remove Stock', value: 'remove' }, { label: 'Set to Value', value: 'set' }]} />
-        <Field label="Quantity" value={adjForm.quantity} onChangeText={v => setAdjForm(f => ({ ...f, quantity: v }))} keyboardType="decimal-pad" required />
-        <Field label="Reason" value={adjForm.reason} onChangeText={v => setAdjForm(f => ({ ...f, reason: v }))} multiline placeholder="Reason for adjustment" />
-      </FormModal>
+      <StockAdjustForm product={selected} visible={showAdjust} onClose={() => setShowAdjust(false)}
+        onDone={() => { setShowAdjust(false); setSelected(null); load(); }} />
     </View>
   );
 }
@@ -500,85 +490,93 @@ function InventoryTab({ tenantId }: { tenantId: string }) {
 /* ─────────────────────────── STOCK COUNT ─────────────────────────── */
 export function StockCountTab({ tenantId }: { tenantId: string }) {
   const [counts, setCounts] = useState<any[]>([]);
-  const [products, setProducts] = useState<any[]>([]);
+  const [places, setPlaces] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [activeCount, setActiveCount] = useState<any>(null);
   const [showStart, setShowStart] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [startNotes, setStartNotes] = useState('');
-  const [countLines, setCountLines] = useState<Array<{ productId: string; name: string; qty: string }>>([]);
+  const [warehouseId, setWarehouseId] = useState('');
+  const [countDate, setCountDate] = useState(today());
+  const [active, setActive] = useState<any>(null);
+  const [entered, setEntered] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     try {
-      const [cData, pData] = await Promise.all([
-        gql<any>(`query($t:UUID!){stockCounts(tenantId:$t,limit:50)}`, { t: tenantId }),
-        gql<any>(`{ supplyChainProducts }`),
+      const [cData, wData] = await Promise.all([
+        gql<any>(`query($t:UUID!){stockCounts(tenantId:$t)}`, { t: tenantId }),
+        gql<any>(`{ supplyChainWarehouses }`).catch(() => null),
       ]);
       setCounts(parseList(cData?.stockCounts));
-      setProducts(parseList(pData?.supplyChainProducts));
-    } catch {} finally { setLoading(false); }
+      setPlaces(parseList(wData?.supplyChainWarehouses));
+    } catch (e: any) { Alert.alert('Could not read the stock counts', e.message); } finally { setLoading(false); }
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
 
-  const startCount = async () => {
-    setSaving(true);
+  const open = async (id: string) => {
     try {
-      const d = await gql<any>(`mutation($t:UUID!,$n:String){startStockCount(tenantId:$t,notes:$n){ok error stockCount{id referenceNumber}}}`,
-        { t: tenantId, n: startNotes });
-      const sc = d?.startStockCount?.stockCount;
-      if (sc) { setActiveCount(sc); setCountLines(products.map(p => ({ productId: p.id, name: p.name, qty: '' }))); }
-      setShowStart(false); load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+      const d = await gql<any>(`query($id:UUID!){stockCount(id:$id)}`, { id });
+      const c = d?.stockCount;
+      if (!c) return;
+      setEntered(Object.fromEntries(c.lines.filter((l: any) => l.countedQuantity !== null).map((l: any) => [l.id, String(l.countedQuantity)])));
+      setActive(c);
+    } catch (e: any) { Alert.alert('Could not open the count', e.message); }
   };
 
-  const submitCount = async () => {
-    const lines = countLines.filter(l => l.qty !== '');
-    if (lines.length === 0) { Alert.alert('Error', 'Enter at least one count'); return; }
+  const start = async () => {
+    if (!warehouseId) { Alert.alert('Error', 'Choose the warehouse to count'); return; }
     setSaving(true);
     try {
-      for (const line of lines) {
-        await gql<any>(`mutation($id:UUID!,$pid:UUID!,$qty:Float!){recordCountLine(stockCountId:$id,productId:$pid,countedQuantity:$qty){ok error}}`,
-          { id: activeCount.id, pid: line.productId, qty: parseFloat(line.qty) });
+      const r = await act<any>(`mutation($t:UUID!,$w:UUID!,$d:Date!){startStockCount(tenantId:$t,warehouseId:$w,countDate:$d)}`, { t: tenantId, w: warehouseId, d: countDate });
+      setShowStart(false); await load(); await open(r.count.id);
+    } catch (e: any) { Alert.alert('Count not started', e.message); } finally { setSaving(false); }
+  };
+
+  const finish = async () => {
+    const done = active.lines.filter((l: any) => (entered[l.id] ?? '').trim() !== '');
+    if (done.length === 0) { Alert.alert('Error', 'Enter at least one count'); return; }
+    if (done.some((l: any) => !Number.isFinite(Number(entered[l.id])) || Number(entered[l.id]) < 0)) { Alert.alert('Error', 'Counts must be numbers of zero or more'); return; }
+    setSaving(true);
+    try {
+      for (const l of done) {
+        await act(`mutation($id:UUID!,$q:Float!){recordCountLine(lineId:$id,countedQuantity:$q)}`, { id: l.id, q: Number(entered[l.id]) });
       }
-      await gql<any>(`mutation($id:UUID!){completeStockCount(stockCountId:$id){ok error}}`, { id: activeCount.id });
-      setActiveCount(null); setCountLines([]); load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+      await act(`mutation($id:UUID!){completeStockCount(countId:$id)}`, { id: active.id });
+      setActive(null); load();
+    } catch (e: any) { Alert.alert('Count not completed', e.message); } finally { setSaving(false); }
   };
 
   if (loading) return <Loader />;
 
-  if (activeCount) {
+  if (active) {
+    const editable = active.status === 'counting' || active.status === 'review';
     return (
       <View style={{ flex: 1 }}>
-        <View style={[s.card, { marginTop: 12 }]}>
-          <Text style={{ fontSize: 14, fontWeight: '700', color: NAVY, padding: 12 }}>Active Count: {activeCount.referenceNumber}</Text>
-        </View>
-        <ScrollView style={{ flex: 1, marginTop: 8 }}>
-          <Text style={s.sectionTitle}>Enter Counted Quantities</Text>
-          <View style={[s.card, { marginBottom: 100 }]}>
-            {countLines.map((line, i) => (
-              <View key={line.productId} style={[s.row, i < countLines.length - 1 && s.border]}>
-                <Text style={[s.main, { flex: 1 }]}>{line.name}</Text>
-                <TextInput
-                  style={s.countInput}
-                  value={line.qty}
-                  onChangeText={v => setCountLines(cl => cl.map((l, j) => j === i ? { ...l, qty: v } : l))}
-                  placeholder="0"
-                  keyboardType="decimal-pad"
-                  placeholderTextColor="#94A3B8"
-                />
+        <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+          <Text style={s.sectionTitle}>{active.countNumber} · {active.warehouse}</Text>
+          <View style={[s.card, { marginBottom: 24 }]}>
+            {active.lines.length === 0 ? <Empty msg="This warehouse has no stock to count." /> : active.lines.map((l: any, i: number) => (
+              <View key={l.id} style={[s.row, i < active.lines.length - 1 && s.border]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.main}>{l.product}</Text>
+                  <Text style={s.sub}>Recorded: {l.systemQuantity}</Text>
+                </View>
+                {editable
+                  ? <TextInput style={s.countInput} value={entered[l.id] ?? ''} onChangeText={v => setEntered(o => ({ ...o, [l.id]: v }))} placeholder="Count" keyboardType="decimal-pad" placeholderTextColor="#94A3B8" />
+                  : <Text style={s.amount}>{l.countedQuantity ?? '–'}</Text>}
               </View>
             ))}
           </View>
+          {editable && <Text style={{ fontSize: 12, color: '#64748B', marginHorizontal: 16, marginBottom: 16 }}>Items you leave blank keep their recorded quantity. Completing changes the stock and the books.</Text>}
         </ScrollView>
         <View style={{ flexDirection: 'row', padding: 16, gap: 10, backgroundColor: '#fff', borderTopWidth: 1, borderTopColor: '#E2E8F0' }}>
-          <TouchableOpacity style={[s.actionBtn, { flex: 1, alignItems: 'center', backgroundColor: '#64748B' }]} onPress={() => { setActiveCount(null); setCountLines([]); }}>
-            <Text style={s.actionBtnTxt}>Cancel</Text>
+          <TouchableOpacity style={[s.actionBtn, { flex: 1, alignItems: 'center', backgroundColor: '#64748B' }]} onPress={() => setActive(null)}>
+            <Text style={s.actionBtnTxt}>Back</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={[s.actionBtn, { flex: 2, alignItems: 'center', opacity: saving ? 0.5 : 1 }]} onPress={submitCount} disabled={saving}>
-            <Text style={s.actionBtnTxt}>{saving ? 'Submitting…' : 'Complete Count'}</Text>
-          </TouchableOpacity>
+          {editable && (
+            <TouchableOpacity style={[s.actionBtn, { flex: 2, alignItems: 'center', opacity: saving ? 0.5 : 1 }]} onPress={finish} disabled={saving}>
+              <Text style={s.actionBtnTxt}>{saving ? 'Saving…' : 'Complete Count'}</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </View>
     );
@@ -590,20 +588,20 @@ export function StockCountTab({ tenantId }: { tenantId: string }) {
         <Text style={s.sectionTitle}>Stock Counts</Text>
         <View style={[s.card, { marginBottom: 100 }]}>
           {counts.length === 0 ? <Empty msg="No stock counts yet" /> : counts.map((c, i) => (
-            <View key={c.id} style={[s.row, i < counts.length - 1 && s.border]}>
+            <TouchableOpacity key={c.id} onPress={() => open(c.id)} style={[s.row, i < counts.length - 1 && s.border]}>
               <View style={{ flex: 1 }}>
-                <Text style={s.main}>{c.referenceNumber}</Text>
-                <Text style={s.sub}>{c.startedAt?.slice(0, 10)}</Text>
+                <Text style={s.main}>{c.countNumber} · {c.warehouse}</Text>
+                <Text style={s.sub}>{c.countDate} · {c.lineCount} items</Text>
               </View>
               <StatusBadge status={c.status} />
-            </View>
+            </TouchableOpacity>
           ))}
         </View>
       </ScrollView>
       <FAB onPress={() => setShowStart(true)} />
-
-      <FormModal visible={showStart} title="Start Stock Count" onClose={() => setShowStart(false)} onSubmit={startCount} submitting={saving} submitLabel="Start">
-        <Field label="Notes" value={startNotes} onChangeText={setStartNotes} multiline placeholder="Reason / area for count" />
+      <FormModal visible={showStart} title="Start a Stock Count" onClose={() => setShowStart(false)} onSubmit={start} submitting={saving} submitLabel="Start">
+        <PickField label="Warehouse" value={warehouseId} items={places} onPick={setWarehouseId} />
+        <Field label="Count date" value={countDate} onChangeText={setCountDate} placeholder="YYYY-MM-DD" required />
       </FormModal>
     </View>
   );
@@ -689,7 +687,7 @@ function ThreeWayMatchTab({ tenantId }: { tenantId: string }) {
   const [running, setRunning] = useState(false);
 
   useEffect(() => {
-    gql<any>(`query($t:UUID!,$s:String){supplierBills(tenantId:$t,status:$s)}`, { t: tenantId, s: null })
+    gql<any>(`query($t:UUID!){supplierBills(tenantId:$t)}`, { t: tenantId })
       .then(d => setBills(d?.supplierBills || [])).catch(() => {}).finally(() => setLoading(false));
   }, [tenantId]);
 
@@ -697,9 +695,7 @@ function ThreeWayMatchTab({ tenantId }: { tenantId: string }) {
     if (!selectedId) return;
     setRunning(true); setResult(null);
     try {
-      const d = await gql<any>(`query($id:UUID!){runThreeWayMatch(billId:$id)}`, { id: selectedId });
-      const r = d?.runThreeWayMatch;
-      if (!r?.ok) throw new Error(r?.error || 'Match failed');
+      const r = await act<any>(`mutation($id:UUID!){runThreeWayMatch(billId:$id)}`, { id: selectedId });
       setResult(r);
     } catch (e: any) {
       Alert.alert('Match failed', e.message);

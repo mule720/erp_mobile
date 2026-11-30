@@ -1,6 +1,7 @@
+import PickField from '../components/PickField';
 import SafeHeader from '../components/SafeHeader';
 import StatementsView from './StatementsView';
-import { cur } from '../lib/region';
+import { cur, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
 import { Ionicons } from '@expo/vector-icons';
@@ -9,7 +10,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert, RefreshControl, TextInput,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
 import ModuleTabs from '../components/ModuleTabs';
@@ -448,12 +449,12 @@ function JournalsTab({ tenantId }: { tenantId: string }) {
         description: form.description,
         lines: form.lines.map(l => ({
           accountId: l.accountId,
-          debit: parseFloat(l.debit) || 0,
-          credit: parseFloat(l.credit) || 0,
+          debitAmount: parseFloat(l.debit) || 0,
+          creditAmount: parseFloat(l.credit) || 0,
           description: l.description,
         })),
       };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){saveJournalEntry(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      await act(`mutation($d:GenericScalar!){saveJournalEntry(inputJson:$d)}`, { d: data });
       setShowCreate(false);
       setForm({ date: today(), description: '', lines: [{ accountId: '', debit: '', credit: '', description: '' }] });
       load();
@@ -462,7 +463,7 @@ function JournalsTab({ tenantId }: { tenantId: string }) {
 
   const postJournal = async (journalId: string) => {
     try {
-      await gql<any>(`mutation($id:UUID!){postJournalEntry(journalId:$id){ok error}}`, { id: journalId });
+      await act(`mutation($id:UUID!){postJournalEntry(entryId:$id)}`, { id: journalId });
       setSelected(null); load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -565,21 +566,23 @@ function PaymentsTab({ tenantId }: { tenantId: string }) {
   const [view, setView] = useState<'customer' | 'supplier'>('customer');
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ customerId: '', customerName: '', amount: '', date: today(), method: 'cash', reference: '' });
+  const [form, setForm] = useState({ customerId: '', amount: '', date: today(), method: 'cash', reference: '' });
+  const [customers, setCustomers] = useState<{ id: string; name: string }[]>([]);
 
   const load = useCallback(async () => {
     try {
-      const [cpData, spData] = await Promise.all([
-        gql<any>(`query($t:UUID!){customerPayments(tenantId:$t){id amount date customerName reference paymentMethod}}`, { t: tenantId }),
-        gql<any>(`query($t:UUID!){supplierBills(tenantId:$t,limit:100){id totalAmount dueDate status supplier{name} invoiceDate}}`, { t: tenantId }),
+      const [cpData, spData, cuData] = await Promise.all([
+        gql<any>(`query($t:UUID!){customerPayments(tenantId:$t)}`, { t: tenantId }),
+        gql<any>(`query($t:UUID!){supplierBills(tenantId:$t)}`, { t: tenantId }),
+        gql<any>(`query($t:UUID!){customers(tenantId:$t,limit:200){id name}}`, { t: tenantId }).catch(() => null),
       ]);
-      setCustomerPayments(cpData?.customerPayments || []);
-      setSupplierPayments((spData?.supplierBills || []).map((b: any) => ({
-        id: b.id,
-        supplierName: b.supplier?.name,
-        amount: b.totalAmount,
-        date: b.invoiceDate || b.dueDate,
-        status: b.status,
+      setCustomers(cuData?.customers || []);
+      setCustomerPayments((cpData?.customerPayments || []).map((p: any) => ({
+        ...p, date: p.paymentDate, paymentMethod: p.method,
+      })));
+      // only what has actually been paid on each bill
+      setSupplierPayments((spData?.supplierBills || []).filter((b: any) => Number(b.amountPaid) > 0).map((b: any) => ({
+        id: b.id, supplierName: b.supplier, reference: b.billNumber, amount: b.amountPaid, date: b.billDate,
       })));
     } catch {} finally { setLoading(false); }
   }, [tenantId]);
@@ -587,15 +590,15 @@ function PaymentsTab({ tenantId }: { tenantId: string }) {
   useEffect(() => { load(); }, [load]);
 
   const recordPayment = async () => {
-    if (!form.amount) { Alert.alert('Error', 'Amount required'); return; }
+    if (!form.customerId || !form.amount) { Alert.alert('Error', 'Choose the customer and enter the amount'); return; }
     setSaving(true);
     try {
-      await gql<any>(
-        `mutation($t:UUID!,$cid:UUID,$cn:String,$d:String!,$a:Float!,$m:String,$r:String){recordCustomerPayment(tenantId:$t,customerId:$cid,customerName:$cn,paymentDate:$d,amount:$a,method:$m,reference:$r){ok error}}`,
-        { t: tenantId, cid: form.customerId || undefined, cn: form.customerName || undefined, d: form.date, a: parseFloat(form.amount), m: form.method, r: form.reference }
+      await act(
+        `mutation($t:UUID!,$cid:UUID!,$d:Date!,$a:Float!,$m:String,$r:String,$cur:String){recordCustomerPayment(tenantId:$t,customerId:$cid,paymentDate:$d,amount:$a,method:$m,reference:$r,currency:$cur)}`,
+        { t: tenantId, cid: form.customerId, d: form.date, a: parseFloat(form.amount), m: form.method, r: form.reference, cur: getCurrency() }
       );
       setShowCreate(false);
-      setForm({ customerId: '', customerName: '', amount: '', date: today(), method: 'cash', reference: '' });
+      setForm({ customerId: '', amount: '', date: today(), method: 'cash', reference: '' });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -647,7 +650,7 @@ function PaymentsTab({ tenantId }: { tenantId: string }) {
       {view === 'customer' && <FAB onPress={() => setShowCreate(true)} />}
 
       <FormModal visible={showCreate} title="Record Customer Payment" onClose={() => setShowCreate(false)} onSubmit={recordPayment} submitting={saving}>
-        <Field label="Customer Name" value={form.customerName} onChangeText={v => setForm(f => ({ ...f, customerName: v }))} placeholder="Customer name" />
+        <PickField label="Customer" value={form.customerId} items={customers} onPick={(id: string) => setForm(f => ({ ...f, customerId: id }))} />
         <Field label="Amount" value={form.amount} onChangeText={v => setForm(f => ({ ...f, amount: v }))} keyboardType="decimal-pad" required />
         <Field label="Payment Date" value={form.date} onChangeText={v => setForm(f => ({ ...f, date: v }))} placeholder="YYYY-MM-DD" required />
         <SelectField label="Method" value={form.method} onChange={v => setForm(f => ({ ...f, method: v }))} options={[
@@ -669,53 +672,53 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<any>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [showReject, setShowReject] = useState(false);
-  const [rejectReason, setRejectReason] = useState('');
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ description: '', amount: '', category: '', date: today(), receipt: '' });
+  const [form, setForm] = useState({ employeeId: '', description: '', amount: '', category: '', date: today(), receipt: '' });
+  const [people, setPeople] = useState<{ id: string; firstName: string; lastName: string }[]>([]);
+  const [codes, setCodes] = useState<{ label: string; value: string }[]>([]);
 
   const load = useCallback(async () => {
     try {
-      const d = await gql<any>(`query($t:UUID!){expenseClaims(tenantId:$t,limit:100){id description amount category date status employeeName receiptRef}}`, { t: tenantId });
-      setClaims(d?.expenseClaims || []);
+      const d = await gql<any>(`query($t:UUID!){expenseClaims(tenantId:$t,limit:100)}`, { t: tenantId });
+      setClaims((d?.expenseClaims || []).map((c: any) => ({ ...c, date: c.claimDate, receiptRef: c.claimNumber })));
     } catch {} finally { setLoading(false); }
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
 
+  // for the new claim form; a person without access to these lists simply sees them empty
+  useEffect(() => {
+    if (!showCreate) return;
+    gql<any>(`query($t:UUID!){employees(tenantId:$t,limit:200){id firstName lastName}}`, { t: tenantId }).then(d => setPeople(d?.employees || [])).catch(() => {});
+    gql<any>(`query{accountingAccounts}`, {}).then(d => setCodes((d?.accountingAccounts || []).filter((a: any) => a.accountType === 'expense' && a.isActive)
+      .map((a: any) => ({ label: `${a.code} ${a.name}`, value: a.code })))).catch(() => {});
+  }, [showCreate, tenantId]);
+
   const submit = async () => {
-    if (!form.description || !form.amount) { Alert.alert('Error', 'Description and amount required'); return; }
+    if (!form.employeeId || !form.description || !form.amount) { Alert.alert('Error', 'Choose the employee, and enter what it was for and the amount'); return; }
     setSaving(true);
     try {
-      await gql<any>(
-        `mutation($t:UUID!,$desc:String!,$amt:Float!,$cat:String!,$date:String!,$rec:String){submitExpenseClaim(tenantId:$t,description:$desc,amount:$amt,category:$cat,date:$date,receiptRef:$rec){ok error}}`,
-        { t: tenantId, desc: form.description, amt: parseFloat(form.amount), cat: form.category, date: form.date, rec: form.receipt || undefined }
+      await act(
+        `mutation($t:UUID!,$e:UUID!,$p:String!,$d:Date!,$lines:GenericScalar!){submitExpenseClaim(tenantId:$t,employeeId:$e,purpose:$p,claimDate:$d,lines:$lines)}`,
+        { t: tenantId, e: form.employeeId, p: form.description, d: form.date,
+          lines: [{ date: form.date, description: form.description, amount: parseFloat(form.amount), expenseAccountCode: form.category, receiptReference: form.receipt }] }
       );
       setShowCreate(false);
-      setForm({ description: '', amount: '', category: '', date: today(), receipt: '' });
+      setForm({ employeeId: '', description: '', amount: '', category: '', date: today(), receipt: '' });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
 
   const approve = async (claimId: string) => {
     try {
-      await gql<any>(`mutation($id:UUID!){approveExpenseClaim(claimId:$id){ok error}}`, { id: claimId });
+      await act(`mutation($id:UUID!){approveExpenseClaim(claimId:$id)}`, { id: claimId });
       setSelected(null); load();
-    } catch (e: any) { Alert.alert('Error', e.message); }
-  };
-
-  const reject = async () => {
-    if (!rejectReason) { Alert.alert('Error', 'Enter rejection reason'); return; }
-    setSaving(true);
-    try {
-      await gql<any>(`mutation($id:UUID!,$r:String!){rejectExpenseClaim(claimId:$id,reason:$r){ok error}}`, { id: selected?.id, r: rejectReason });
-      setShowReject(false); setSelected(null); setRejectReason(''); load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+    } catch (e: any) { Alert.alert('Not approved', e.message); }
   };
 
   if (loading) return <Loader />;
 
-  const pending = claims.filter(c => c.status?.toLowerCase() === 'pending').length;
+  const pending = claims.filter(c => c.status?.toLowerCase() === 'submitted').length;
   const total = claims.reduce((s, c) => s + Number(c.amount || 0), 0);
 
   return (
@@ -764,7 +767,7 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
                 ['Amount', `${cur()}${fmt(selected.amount)}`],
                 ['Category', selected.category],
                 ['Date', selected.date?.slice(0, 10)],
-                ['Receipt Ref', selected.receiptRef],
+                ['Claim number', selected.receiptRef],
                 ['Status', selected.status],
               ].filter(([, v]) => v).map(([l, v]) => (
                 <View key={l} style={[s.detailRow, { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }]}>
@@ -773,10 +776,9 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
                 </View>
               ))}
             </View>
-            {isAdmin && selected.status?.toLowerCase() === 'pending' && (
+            {isAdmin && selected.status?.toLowerCase() === 'submitted' && (
               <View style={s.actionRow}>
                 <ActionBtn label="Approve" color="#16A34A" onPress={() => approve(selected.id)} />
-                <ActionBtn label="Reject" color="#DC2626" onPress={() => Alert.alert('Reject Claim', 'Contact your administrator to reject expense claims.')} />
               </View>
             )}
           </ScrollView>
@@ -784,13 +786,10 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
       </Modal>
 
       <FormModal visible={showCreate} title="Submit Expense Claim" onClose={() => setShowCreate(false)} onSubmit={submit} submitting={saving}>
-        <Field label="Description" value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} required multiline />
+        <PickField label="Employee claiming" value={form.employeeId} items={people.map(p => ({ id: p.id, name: `${p.firstName} ${p.lastName}` }))} onPick={(id: string) => setForm(f => ({ ...f, employeeId: id }))} />
+        <Field label="What it was for" value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} required multiline />
         <Field label="Amount" value={form.amount} onChangeText={v => setForm(f => ({ ...f, amount: v }))} keyboardType="decimal-pad" required />
-        <SelectField label="Category" value={form.category} onChange={v => setForm(f => ({ ...f, category: v }))} options={[
-          { label: 'Travel', value: 'travel' }, { label: 'Meals', value: 'meals' },
-          { label: 'Office Supplies', value: 'office_supplies' }, { label: 'Utilities', value: 'utilities' },
-          { label: 'Entertainment', value: 'entertainment' }, { label: 'Other', value: 'other' },
-        ]} />
+        <SelectField label="Expense account" value={form.category} onChange={v => setForm(f => ({ ...f, category: v }))} options={codes} />
         <Field label="Date" value={form.date} onChangeText={v => setForm(f => ({ ...f, date: v }))} placeholder="YYYY-MM-DD" required />
         <Field label="Receipt Reference" value={form.receipt} onChangeText={v => setForm(f => ({ ...f, receipt: v }))} placeholder="Receipt / invoice number" />
       </FormModal>
@@ -807,31 +806,34 @@ function PettyCashTab({ tenantId }: { tenantId: string }) {
   const [selectedFloat, setSelectedFloat] = useState<any>(null);
   const [showVoucher, setShowVoucher] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ amount: '', description: '', category: '', date: today() });
+  const [form, setForm] = useState({ amount: '', payee: '', description: '', category: '', date: today() });
+  const [codes, setCodes] = useState<{ label: string; value: string }[]>([]);
 
   const load = useCallback(async () => {
     try {
       const [fData, vData] = await Promise.all([
-        gql<any>(`query($t:UUID!){pettyCashFloats(tenantId:$t){id name custodian balance currency}}`, { t: tenantId }),
-        gql<any>(`query($t:UUID!){pettyCashVouchers(tenantId:$t){id amount description date category status floatId floatName}}`, { t: tenantId }),
+        gql<any>(`query($t:UUID!){pettyCashFloats(tenantId:$t)}`, { t: tenantId }),
+        gql<any>(`query($t:UUID!){pettyCashVouchers(tenantId:$t)}`, { t: tenantId }),
       ]);
-      setFloats(fData?.pettyCashFloats || []);
-      setVouchers(vData?.pettyCashVouchers || []);
+      setFloats((fData?.pettyCashFloats || []).map((x: any) => ({ ...x, balance: x.currentBalance, currency: getCurrency() })));
+      setVouchers((vData?.pettyCashVouchers || []).map((v: any) => ({ ...v, description: `${v.purpose}${v.payee ? ' — ' + v.payee : ''}`, date: v.voucherDate, category: v.expenseAccount })));
+      gql<any>(`query{accountingAccounts}`, {}).then(d => setCodes((d?.accountingAccounts || []).filter((a: any) => a.accountType === 'expense' && a.isActive)
+        .map((a: any) => ({ label: `${a.code} ${a.name}`, value: a.code })))).catch(() => {});
     } catch {} finally { setLoading(false); }
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
 
   const postVoucher = async () => {
-    if (!form.amount || !form.description) { Alert.alert('Error', 'Amount and description required'); return; }
+    if (!form.amount || !form.payee || !form.description) { Alert.alert('Error', 'Enter who was paid, what for and the amount'); return; }
     setSaving(true);
     try {
-      await gql<any>(
-        `mutation($fid:UUID!,$a:Float!,$desc:String!,$cat:String!,$d:String!){postPettyCashVoucher(floatId:$fid,amount:$a,description:$desc,category:$cat,date:$d){ok error}}`,
-        { fid: selectedFloat?.id, a: parseFloat(form.amount), desc: form.description, cat: form.category, d: form.date }
+      await act(
+        `mutation($t:UUID!,$f:UUID!,$payee:String!,$p:String!,$a:Float!,$d:Date!,$c:String){postPettyCashVoucher(tenantId:$t,floatId:$f,payee:$payee,purpose:$p,amount:$a,voucherDate:$d,expenseAccountCode:$c)}`,
+        { t: tenantId, f: selectedFloat?.id, payee: form.payee, p: form.description, a: parseFloat(form.amount), d: form.date, c: form.category || null }
       );
       setShowVoucher(false);
-      setForm({ amount: '', description: '', category: '', date: today() });
+      setForm({ amount: '', payee: '', description: '', category: '', date: today() });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -886,12 +888,9 @@ function PettyCashTab({ tenantId }: { tenantId: string }) {
 
       <FormModal visible={showVoucher} title={`New Voucher — ${selectedFloat?.name}`} onClose={() => setShowVoucher(false)} onSubmit={postVoucher} submitting={saving}>
         <Field label="Amount" value={form.amount} onChangeText={v => setForm(f => ({ ...f, amount: v }))} keyboardType="decimal-pad" required />
-        <Field label="Description" value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} required multiline />
-        <SelectField label="Category" value={form.category} onChange={v => setForm(f => ({ ...f, category: v }))} options={[
-          { label: 'Office Supplies', value: 'office_supplies' }, { label: 'Transport', value: 'transport' },
-          { label: 'Refreshments', value: 'refreshments' }, { label: 'Stationery', value: 'stationery' },
-          { label: 'Utilities', value: 'utilities' }, { label: 'Other', value: 'other' },
-        ]} />
+        <Field label="Paid to" value={form.payee} onChangeText={v => setForm(f => ({ ...f, payee: v }))} required />
+        <Field label="What it was for" value={form.description} onChangeText={v => setForm(f => ({ ...f, description: v }))} required multiline />
+        <SelectField label="Expense account" value={form.category} onChange={v => setForm(f => ({ ...f, category: v }))} options={codes} />
         <Field label="Date" value={form.date} onChangeText={v => setForm(f => ({ ...f, date: v }))} placeholder="YYYY-MM-DD" required />
       </FormModal>
     </View>
@@ -902,30 +901,33 @@ function PettyCashTab({ tenantId }: { tenantId: string }) {
 function BankRecTab({ tenantId }: { tenantId: string }) {
   const [accounts, setAccounts] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
+  const [statement, setStatement] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [txLoading, setTxLoading] = useState(false);
   const [selectedAccount, setSelectedAccount] = useState<any>(null);
-  const [showReconcile, setShowReconcile] = useState(false);
-  const [statementBalance, setStatementBalance] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
     (async () => {
       try {
-        const d = await gql<any>(`query($t:UUID!){bankAccounts(tenantId:$t){id name accountNumber balance lastReconciled currency}}`, { t: tenantId });
+        const d = await gql<any>(`query($t:UUID!){bankAccounts(tenantId:$t)}`, { t: tenantId });
         setAccounts(d?.bankAccounts || []);
-      } catch {} finally { setLoading(false); }
+      } catch (e: any) { setError(e?.message || 'The bank accounts could not be read.'); } finally { setLoading(false); }
     })();
   }, [tenantId]);
 
   const selectAccount = async (acct: any) => {
-    setSelectedAccount(acct);
+    setSelectedAccount(acct); setStatement(null); setTransactions([]); setError('');
     setTxLoading(true);
     try {
-      const d = await gql<any>(`query($aid:UUID!){bankTransactions(accountId:$aid)}`, { aid: acct.id });
-      const raw = d?.bankTransactions;
-      setTransactions(Array.isArray(raw) ? raw : (typeof raw === 'string' ? (() => { try { return JSON.parse(raw); } catch { return []; } })() : []));
-    } catch {} finally { setTxLoading(false); }
+      const st = await gql<any>(`query($a:UUID!){bankStatements(bankAccountId:$a)}`, { a: acct.id });
+      const latest = (st?.bankStatements || [])[0];
+      setStatement(latest || null);
+      if (latest) {
+        const d = await gql<any>(`query($s:UUID!){bankTransactions(statementId:$s)}`, { s: latest.id });
+        setTransactions(d?.bankTransactions || []);
+      }
+    } catch (e: any) { setError(e?.message || 'The statement could not be read.'); } finally { setTxLoading(false); }
   };
 
   if (loading) return <Loader />;
@@ -933,87 +935,45 @@ function BankRecTab({ tenantId }: { tenantId: string }) {
   const unreconciled = transactions.filter(tx => !tx.isReconciled);
 
   return (
-    <View style={{ flex: 1 }}>
-      <ScrollView style={{ flex: 1 }}>
-        <Text style={s.sectionTitle}>Bank Accounts</Text>
-        <View style={s.card}>
-          {accounts.length === 0 ? <Empty msg="No bank accounts" /> : accounts.map((a, i) => (
-            <TouchableOpacity
-              key={a.id}
-              style={[s.row, i < accounts.length - 1 && s.border, selectedAccount?.id === a.id && { backgroundColor: NAVY + '08' }]}
-              onPress={() => selectAccount(a)}
-              activeOpacity={0.7}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={s.main}>{a.name}</Text>
-                {a.accountNumber && <Text style={s.sub}>{a.accountNumber}</Text>}
-                {a.lastReconciled && <Text style={s.sub2}>Last reconciled: {a.lastReconciled?.slice(0, 10)}</Text>}
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.amount}>{a.currency} {Number(a.balance).toLocaleString()}</Text>
-              </View>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        {selectedAccount && (
-          <>
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginHorizontal: 16, marginTop: 16 }}>
-              <Text style={s.sectionTitle}>Unreconciled Transactions ({unreconciled.length})</Text>
-              <TouchableOpacity style={[s.actionBtn, { paddingHorizontal: 14, paddingVertical: 8 }]} onPress={() => setShowReconcile(true)}>
-                <Text style={s.actionBtnTxt}>Reconcile</Text>
-              </TouchableOpacity>
+    <ScrollView style={{ flex: 1 }}>
+      {!!error && <Text style={[s.sub, { color: '#B91C1C', margin: 16 }]}>{error}</Text>}
+      <Text style={s.sectionTitle}>Bank Accounts</Text>
+      <View style={s.card}>
+        {accounts.length === 0 ? <Empty msg="No bank accounts" /> : accounts.map((a, i) => (
+          <TouchableOpacity key={a.id} style={[s.row, i < accounts.length - 1 && s.border, selectedAccount?.id === a.id && { backgroundColor: NAVY + '08' }]} onPress={() => selectAccount(a)} activeOpacity={0.7}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.main}>{a.name}</Text>
+              <Text style={s.sub}>{[a.bankName, a.accountNumber].filter(Boolean).join(' · ')}</Text>
+              {a.lastReconciledDate && <Text style={s.sub2}>Last reconciled: {a.lastReconciledDate}</Text>}
             </View>
-            {txLoading ? <Loader /> : (
-              <View style={[s.card, { marginBottom: 32 }]}>
-                {unreconciled.length === 0 ? <Empty msg="All transactions reconciled" /> : unreconciled.slice(0, 30).map((tx, i) => (
-                  <View key={tx.id} style={[s.row, i < Math.min(unreconciled.length, 30) - 1 && s.border]}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={s.main}>{tx.description}</Text>
-                      <Text style={s.sub}>{tx.date?.slice(0, 10)}{tx.reference ? ` · ${tx.reference}` : ''}</Text>
-                    </View>
-                    <Text style={[s.amount, { color: tx.txType === 'credit' ? '#16A34A' : '#DC2626' }]}>
-                      {tx.txType === 'credit' ? '+' : '-'}K{fmt(tx.amount)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </>
-        )}
-      </ScrollView>
-
-      <Modal visible={showReconcile} animationType="slide" onRequestClose={() => setShowReconcile(false)}>
-        <SafeHeader style={s.modalHeader}>
-          <Text style={s.modalTitle}>Reconcile — {selectedAccount?.name}</Text>
-          <TouchableOpacity onPress={() => setShowReconcile(false)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </SafeHeader>
-        <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9', padding: 16 }}>
-          <View style={s.card}>
-            <Text style={[s.sub, { padding: 4, marginBottom: 8 }]}>Enter the closing balance from your bank statement to reconcile.</Text>
-            <Field label="Statement Balance" value={statementBalance} onChangeText={setStatementBalance} keyboardType="decimal-pad" required placeholder="0.00" />
-            <View style={s.detailRow}>
-              <Text style={s.detailLabel}>Book Balance</Text>
-              <Text style={s.detailValue}>{fmtK(selectedAccount?.balance)}</Text>
+            <View style={{ alignItems: 'flex-end' }}>
+              <Text style={s.amount}>{cur()}{fmt(a.statementBalance)}</Text>
+              <Text style={s.sub2}>statement</Text>
             </View>
-            <View style={s.detailRow}>
-              <Text style={s.detailLabel}>Unreconciled Items</Text>
-              <Text style={s.detailValue}>{unreconciled.length}</Text>
-            </View>
-          </View>
-          <TouchableOpacity
-            style={[s.actionBtn, { margin: 16, alignItems: 'center', opacity: saving ? 0.5 : 1 }]}
-            onPress={() => {
-              Alert.alert('Reconciliation', 'Reconciliation submitted. Review any differences in the web app.');
-              setShowReconcile(false);
-            }}
-            disabled={saving}
-          >
-            <Text style={s.actionBtnTxt}>Submit Reconciliation</Text>
           </TouchableOpacity>
-        </ScrollView>
-      </Modal>
-    </View>
+        ))}
+      </View>
+
+      {selectedAccount && (txLoading ? <Loader /> : !statement ? <Text style={[s.sub, { margin: 16 }]}>No bank statement has been imported for this account. Import one on the website.</Text> : (
+        <>
+          <Text style={s.sectionTitle}>Statement of {statement.statementDate}: still unmatched ({unreconciled.length})</Text>
+          <View style={[s.card, { marginBottom: 8 }]}>
+            {unreconciled.length === 0 ? <Empty msg="All transactions are matched" /> : unreconciled.slice(0, 50).map((tx, i) => (
+              <View key={tx.id} style={[s.row, i < Math.min(unreconciled.length, 50) - 1 && s.border]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.main}>{tx.description}</Text>
+                  <Text style={s.sub}>{tx.transactionDate}{tx.reference ? ` · ${tx.reference}` : ''}</Text>
+                </View>
+                <Text style={[s.amount, { color: Number(tx.credit) > 0 ? '#16A34A' : '#DC2626' }]}>
+                  {Number(tx.credit) > 0 ? '+' : '-'}{cur()}{fmt(Number(tx.credit) > 0 ? tx.credit : tx.debit)}
+                </Text>
+              </View>
+            ))}
+          </View>
+          <Text style={[s.sub, { marginHorizontal: 16, marginBottom: 32 }]}>Match these and finish the reconciliation on the website.</Text>
+        </>
+      ))}
+    </ScrollView>
   );
 }
 
@@ -1029,14 +989,14 @@ function ReportsTab({ tenantId }: { tenantId: string }) {
   const fetchReport = async (type: string) => {
     setSelected(type); setLoading(true); setData(null);
     try {
-      const reportType = type === 'trial_balance' ? 'trial_balance' : type === 'pl' ? 'profit_and_loss' : 'balance_sheet';
+      const reportType = type === 'trial_balance' ? 'trial_balance' : type === 'pl' ? 'income_statement' : 'balance_sheet';
       const d = await gql<any>(
-        `query($t:UUID!,$type:String!,$f:String!,$to:String!){financialReport(tenantId:$t,reportType:$type,fromDate:$f,toDate:$to)}`,
-        { t: tenantId, type: reportType, f: fromDate, to: toDate }
+        `query($type:String!,$f:String,$to:String){financialReport(reportType:$type,startDate:$f,endDate:$to)}`,
+        { type: reportType, f: fromDate, to: toDate }
       );
       const raw = d?.financialReport;
       setData(typeof raw === 'string' ? JSON.parse(raw) : raw);
-    } catch {} finally { setLoading(false); }
+    } catch (e: any) { Alert.alert('Report not available', e.message); } finally { setLoading(false); }
   };
 
   const REPORTS = [
@@ -1077,58 +1037,28 @@ function ReportsTab({ tenantId }: { tenantId: string }) {
           {loading ? <Loader /> : data ? (
             <>
               <View style={[s.card, { marginBottom: 8 }]}>
-                {selected === 'trial_balance' && (
-                  <>
-                    <View style={[s.row, { borderBottomWidth: 1, borderBottomColor: '#E2E8F0' }]}>
-                      <Text style={[s.detailLabel, { flex: 2 }]}>Account</Text>
-                      <Text style={[s.detailLabel, { flex: 1, textAlign: 'right' }]}>Debit</Text>
-                      <Text style={[s.detailLabel, { flex: 1, textAlign: 'right' }]}>Credit</Text>
+                {(selected === 'trial_balance'
+                  ? [['Total debits', data.summary?.totalDebits], ['Total credits', data.summary?.totalCredits]]
+                  : selected === 'pl'
+                    ? [['Revenue', data.summary?.totalRevenue], ['Expenses', data.summary?.totalExpenses], ['Net profit', data.summary?.netIncome]]
+                    : [['Total liabilities', data.summary?.totalLiabilities], ['Total equity and liabilities', data.summary?.totalEquityAndLiabilities]]
+                ).map(([l, v]) => (
+                  <View key={l as string} style={[s.detailRow, { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }]}>
+                    <Text style={[s.detailLabel, { fontWeight: '800' }]}>{l}</Text>
+                    <Text style={s.detailValue}>{fmtK(v)}</Text>
+                  </View>
+                ))}
+                {(data.rows || []).map((a: any, i: number) => (
+                  <View key={`${a.code}-${i}`}>
+                    {a.section && a.section !== data.rows[i - 1]?.section && <Text style={[s.sub, { fontWeight: '800', marginTop: 10, paddingHorizontal: 12 }]}>{a.section}</Text>}
+                    <View style={[s.row, s.border]}>
+                      <Text style={[s.sub, { flex: 2 }]}>{a.code} {a.name}</Text>
+                      <Text style={[s.sub, { flex: 1, textAlign: 'right' }]}>
+                        {selected === 'trial_balance' ? (a.debit ? `Dr ${fmt(a.debit)}` : `Cr ${fmt(a.credit)}`) : fmt(a.amount)}
+                      </Text>
                     </View>
-                    {(data.accounts || []).slice(0, 20).map((a: any, i: number) => (
-                      <View key={i} style={[s.row, i < data.accounts.length - 1 && s.border]}>
-                        <Text style={[s.sub, { flex: 2 }]}>{a.code} {a.name}</Text>
-                        <Text style={[s.sub, { flex: 1, textAlign: 'right' }]}>{a.debit ? fmtK(a.debit) : '–'}</Text>
-                        <Text style={[s.sub, { flex: 1, textAlign: 'right' }]}>{a.credit ? fmtK(a.credit) : '–'}</Text>
-                      </View>
-                    ))}
-                    <View style={[s.detailRow, { borderTopWidth: 2, borderTopColor: NAVY }]}>
-                      <Text style={[s.detailLabel, { fontWeight: '800' }]}>TOTALS</Text>
-                      <Text style={s.detailValue}>Dr: {fmtK(data.totalDebit)} · Cr: {fmtK(data.totalCredit)}</Text>
-                    </View>
-                  </>
-                )}
-                {selected === 'pl' && (
-                  <>
-                    {[['Revenue', data.revenue, '#16A34A'], ['Expenses', data.expenses, '#DC2626'], ['Net Profit', data.netProfit, NAVY]].map(([l, v, c]) => (
-                      <View key={l as string} style={[s.detailRow, { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }]}>
-                        <Text style={s.detailLabel}>{l}</Text>
-                        <Text style={[s.detailValue, { color: c as string }]}>{fmtK(v)}</Text>
-                      </View>
-                    ))}
-                    {(data.sections || []).map((sec: any, i: number) => (
-                      <View key={i} style={[s.detailRow, { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }]}>
-                        <Text style={s.detailLabel}>{sec.name}</Text>
-                        <Text style={s.detailValue}>{fmtK(sec.amount)}</Text>
-                      </View>
-                    ))}
-                  </>
-                )}
-                {selected === 'balance_sheet' && (
-                  <>
-                    {[['Total Assets', data.totalAssets, '#16A34A'], ['Total Liabilities', data.totalLiabilities, '#DC2626'], ['Total Equity', data.totalEquity, NAVY]].map(([l, v, c]) => (
-                      <View key={l as string} style={[s.detailRow, { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }]}>
-                        <Text style={s.detailLabel}>{l}</Text>
-                        <Text style={[s.detailValue, { color: c as string }]}>{fmtK(v)}</Text>
-                      </View>
-                    ))}
-                    {(data.sections || []).map((sec: any, i: number) => (
-                      <View key={i} style={[s.detailRow, { borderBottomWidth: 1, borderBottomColor: '#F1F5F9' }]}>
-                        <Text style={s.detailLabel}>{sec.name}</Text>
-                        <Text style={s.detailValue}>{fmtK(sec.amount)}</Text>
-                      </View>
-                    ))}
-                  </>
-                )}
+                  </View>
+                ))}
               </View>
               <View style={{ marginHorizontal: 16, marginBottom: 32 }}>
                 <ActionBtn label="Export Report" color={GOLD} onPress={() => Alert.alert('Export', 'Use the web app to export reports to PDF or Excel.')} />
@@ -1144,47 +1074,45 @@ function ReportsTab({ tenantId }: { tenantId: string }) {
 /* ─────────────────────────── TREASURY ─────────────────────────── */
 function TreasuryTab({ tenantId }: { tenantId: string }) {
   const [data, setData] = useState<any>(null);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
-      const d = await gql<any>(`query($t:UUID!){treasuryDashboard(tenantId:$t){cashBalance bankBalance totalInflow totalOutflow forecastBalance forecastDate}}`, { t: tenantId }).catch(() => ({}));
-      setData(d?.treasuryDashboard);
-    } catch {} finally { setLoading(false); setRefreshing(false); }
+      const d = await gql<any>(`query($t:UUID!){cashPosition(tenantId:$t)}`, { t: tenantId });
+      setData(d?.cashPosition || null); setError('');
+    } catch (e: any) { setError(e?.message || 'The cash position could not be read.'); } finally { setLoading(false); setRefreshing(false); }
   }, [tenantId]);
   useEffect(() => { load(); }, [load]);
 
   if (loading) return <Loader />;
   return (
     <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[NAVY]} />}>
-      <Text style={s.sectionTitle}>Treasury Dashboard</Text>
-      {!data ? <Empty msg="No treasury data available." /> : (
+      <Text style={s.sectionTitle}>Cash position{data?.asOf ? ` on ${data.asOf}` : ''}</Text>
+      {!!error && <Text style={[s.sub, { color: '#B91C1C', margin: 16 }]}>{error}</Text>}
+      {!data ? !error && <Empty msg="No treasury data available." /> : (
         <>
-          <View style={s.kpiRow}>
+          <View style={[s.kpiRow, { flexWrap: 'wrap' }]}>
             {[
-              { label: 'Cash Balance', value: fmtK(data.cashBalance) },
-              { label: 'Bank Balance', value: fmtK(data.bankBalance) },
-              { label: 'Total Inflow', value: fmtK(data.totalInflow) },
-              { label: 'Total Outflow', value: fmtK(data.totalOutflow) },
+              { label: 'All cash in the books', value: data.totals?.cash },
+              { label: 'In the bank', value: data.totals?.bank },
+              { label: 'Petty cash', value: data.totals?.petty },
+              { label: 'After the next 7 days', value: data.position?.afterNext7Days },
             ].map(k => (
-              <View key={k.label} style={s.kpi}>
+              <View key={k.label} style={[s.kpi, { minWidth: '45%' }]}>
                 <Text style={s.kpiLabel}>{k.label}</Text>
-                <Text style={s.kpiValue}>{k.value}</Text>
+                <Text style={s.kpiValue}>{fmtK(k.value)}</Text>
               </View>
             ))}
           </View>
-          {data.forecastBalance != null && (
-            <View style={[s.card, { marginTop: 12 }]}>
-              <View style={[s.row, { paddingVertical: 14 }]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.main}>Forecast Balance</Text>
-                  {data.forecastDate && <Text style={s.sub}>As of {data.forecastDate}</Text>}
-                </View>
-                <Text style={[s.kpiValue, { color: NAVY }]}>{fmtK(data.forecastBalance)}</Text>
+          <View style={[s.card, { marginTop: 12, marginBottom: 32 }]}>
+            {(data.alerts || []).map((a: any, i: number) => (
+              <View key={i} style={[{ paddingVertical: 10, paddingHorizontal: 12 }, i < data.alerts.length - 1 && s.border]}>
+                <Text style={[s.sub, a.level === 'bad' && { color: '#B91C1C' }, a.level === 'watch' && { color: '#B45309' }, a.level === 'good' && { color: '#15803D' }]}>{a.text}</Text>
               </View>
-            </View>
-          )}
+            ))}
+          </View>
         </>
       )}
     </ScrollView>
@@ -1193,34 +1121,49 @@ function TreasuryTab({ tenantId }: { tenantId: string }) {
 
 /* ─────────────────────────── FINANCE MANAGER ─────────────────────────── */
 function FinanceManagerTab({ tenantId }: { tenantId: string }) {
+  const [periods, setPeriods] = useState<any[]>([]);
+  const [periodId, setPeriodId] = useState('');
   const [data, setData] = useState<any>(null);
+  const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const load = useCallback(async () => {
-    try {
-      const d = await gql<any>(`query($t:UUID!){closeCockpit(tenantId:$t){period items{key label status signedOffBy signedOffAt}}}`, { t: tenantId }).catch(() => ({}));
-      setData(d?.closeCockpit);
-    } catch {} finally { setLoading(false); setRefreshing(false); }
+  useEffect(() => {
+    gql<any>(`query{accountingPeriods}`, {}).then(d => {
+      const all: any[] = d?.accountingPeriods || [];
+      setPeriods(all);
+      // the period that holds today, else the latest that has started
+      const now = today();
+      const pick = all.find(p => p.startDate <= now && p.endDate >= now) || [...all].reverse().find(p => p.startDate <= now) || all[0];
+      if (pick) setPeriodId(pick.id); else setLoading(false);
+    }).catch((e: any) => { setError(e?.message || 'The periods could not be read.'); setLoading(false); });
   }, [tenantId]);
-  useEffect(() => { load(); }, [load]);
 
-  if (loading) return <Loader />;
-  const items: any[] = data?.items || [];
+  useEffect(() => {
+    if (!periodId) return;
+    setLoading(true); setError('');
+    gql<any>(`query($t:UUID!,$p:UUID!){closeCockpit(tenantId:$t,periodId:$p)}`, { t: tenantId, p: periodId })
+      .then(d => setData(d?.closeCockpit || null))
+      .catch((e: any) => { setData(null); setError(e?.message || 'The checklist could not be read.'); })
+      .finally(() => setLoading(false));
+  }, [tenantId, periodId]);
+
+  const rows: any[] = [...(data?.checks || []), ...(data?.tasks || []).map((t: any) => ({ ...t, status: t.done ? 'ok' : 'attention' }))];
   return (
-    <ScrollView style={{ flex: 1 }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} colors={[NAVY]} />}>
-      <Text style={s.sectionTitle}>Close Cockpit{data?.period ? ` — ${data.period}` : ''}</Text>
-      {items.length === 0 ? <Empty msg="No close checklist available." /> : (
+    <ScrollView style={{ flex: 1 }}>
+      <Text style={s.sectionTitle}>Month-end close</Text>
+      {periods.length > 0 && <View style={{ paddingHorizontal: 16 }}><PickField label="Period" value={periodId} items={periods.map(p => ({ id: p.id, name: `${p.name} (${p.fiscalYearName})` }))} onPick={setPeriodId} /></View>}
+      {!!error && <Text style={[s.sub, { color: '#B91C1C', margin: 16 }]}>{error}</Text>}
+      {loading ? <Loader /> : !data ? !error && <Empty msg="Set up your accounting periods on the website first." /> : (
         <View style={[s.card, { marginBottom: 32 }]}>
-          {items.map((item, i) => (
-            <View key={item.key} style={[{ paddingVertical: 12 }, i < items.length - 1 && s.border]}>
-              <View style={s.row}>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.main}>{item.label}</Text>
-                  {item.signedOffBy && <Text style={s.sub}>Signed off by {item.signedOffBy}</Text>}
-                </View>
-                <StatusBadge status={item.status || (item.signedOffAt ? 'done' : 'pending')} />
+          {!!data.headline && <Text style={[s.main, { padding: 12 }]}>{data.headline}</Text>}
+          {rows.map((item, i) => (
+            <View key={item.key || item.id} style={[s.row, i < rows.length - 1 && s.border]}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.main}>{item.title || item.label}</Text>
+                {!!(item.detail || item.note) && <Text style={s.sub}>{item.detail || item.note}</Text>}
+                {!!item.signedOffBy && <Text style={s.sub2}>Signed off by {item.signedOffBy}</Text>}
               </View>
+              <StatusBadge status={item.signedOffAt ? 'done' : item.status === 'ok' ? 'done' : item.status} />
             </View>
           ))}
         </View>
@@ -1237,8 +1180,8 @@ function CostingTab({ tenantId }: { tenantId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const d = await gql<any>(`query($t:UUID!){costCentres(tenantId:$t){id name code totalActual totalBudget variance}}`, { t: tenantId }).catch(() => ({}));
-      setCentres(d?.costCentres || []);
+      const d = await gql<any>(`query($t:UUID!){costCenters(tenantId:$t)}`, { t: tenantId }).catch(() => ({}));
+      setCentres(d?.costCenters || []);
     } catch {} finally { setLoading(false); setRefreshing(false); }
   }, [tenantId]);
   useEffect(() => { load(); }, [load]);
@@ -1255,11 +1198,9 @@ function CostingTab({ tenantId }: { tenantId: string }) {
                 <View style={{ flex: 1 }}>
                   <Text style={s.main}>{c.name}</Text>
                   {c.code && <Text style={s.sub}>{c.code}</Text>}
-                  <Text style={s.sub2}>Actual: {fmtK(c.totalActual)} · Budget: {fmtK(c.totalBudget)}</Text>
+                  {!!c.description && <Text style={s.sub2}>{c.description}</Text>}
                 </View>
-                <Text style={{ fontSize: 13, fontWeight: '700', color: Number(c.variance ?? 0) < 0 ? '#DC2626' : '#16A34A' }}>
-                  {Number(c.variance ?? 0) >= 0 ? '+' : ''}{fmtK(c.variance)}
-                </Text>
+                <StatusBadge status={c.isActive ? 'active' : 'inactive'} />
               </View>
             </View>
           ))}

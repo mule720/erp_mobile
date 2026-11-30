@@ -1,6 +1,6 @@
 import { cur } from '../lib/region';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { gql } from './graphql';
+import { gql, act } from './graphql';
 
 /** Typed helpers for the AI and manufacturing features. Each one is the same call the web app makes. */
 
@@ -78,10 +78,9 @@ export async function captureDocument(t: string, fileName: string, base64: strin
 }
 
 export async function attachDocument(t: string, documentType: string, documentId: string, fileName: string, base64: string, kind: string) {
-  const d = await gql<any>(
-    `mutation($t:UUID!,$dt:String!,$did:UUID!,$fn:String!,$c:String!,$k:String,$tags:[String]){ attachDocument(tenantId:$t,documentType:$dt,documentId:$did,fileName:$fn,contentBase64:$c,kind:$k,tags:$tags){ok error} }`,
+  await act(
+    `mutation($t:UUID!,$dt:String!,$did:UUID!,$fn:String!,$c:String!,$k:String,$tags:[String]){ attachDocument(tenantId:$t,documentType:$dt,documentId:$did,fileName:$fn,contentBase64:$c,kind:$k,tags:$tags) }`,
     { t, dt: documentType, did: documentId, fn: fileName, c: base64, k: kind, tags: ['captured', kind] });
-  if (!d?.attachDocument?.ok) throw new Error(d?.attachDocument?.error || 'Could not file the document');
 }
 
 export async function extractSupplierBill(t: string, fileName: string, mediaType: string, base64: string) {

@@ -1,3 +1,5 @@
+import PickField from '../components/PickField';
+import StockAdjustForm from '../components/StockAdjustForm';
 import SafeHeader from '../components/SafeHeader';
 import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
@@ -9,7 +11,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert, TextInput,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 const parseList = (v: any): any[] => Array.isArray(v) ? v : (typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return []; } })() : []);
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
@@ -69,7 +71,6 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
 
   const blankForm = { name: '', sku: '', description: '', unitPrice: '', costPrice: '', unit: 'pcs', reorderPoint: '10', category: '', trackStock: 'true' };
   const [form, setForm] = useState(blankForm);
-  const [adjForm, setAdjForm] = useState({ quantity: '', adjustmentType: 'add', reason: '' });
 
   const load = useCallback(async () => {
     try {
@@ -96,31 +97,18 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
     try {
       const data: any = {
         name: form.name, sku: form.sku, description: form.description,
-        unitPrice: parseFloat(form.unitPrice) || 0,
+        sellingPrice: parseFloat(form.unitPrice) || 0,
         costPrice: parseFloat(form.costPrice) || 0,
         unit: form.unit,
         reorderPoint: parseInt(form.reorderPoint) || 10,
         category: form.category,
-        trackStock: form.trackStock === 'true',
+        trackInventory: form.trackStock === 'true',
       };
-      if (isEdit && selected) data.id = selected.id;
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){saveSupplyChainProduct(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      if (isEdit && selected) data.productId = selected.id;
+      await act(`mutation($t:UUID!,$d:GenericScalar!){saveSupplyChainProduct(tenantId:$t,inputJson:$d)}`, { t: tenantId, d: data });
       isEdit ? setShowEdit(false) : setShowCreate(false);
       setForm(blankForm);
       if (isEdit) setSelected(null);
-      load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
-  };
-
-  const adjustStock = async () => {
-    if (!adjForm.quantity) { Alert.alert('Error', 'Enter quantity'); return; }
-    setSaving(true);
-    try {
-      const data = { productId: selected.id, quantity: parseFloat(adjForm.quantity), adjustmentType: adjForm.adjustmentType, reason: adjForm.reason };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){adjustSupplyChainStock(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
-      setShowAdjust(false);
-      setSelected(null);
-      setAdjForm({ quantity: '', adjustmentType: 'add', reason: '' });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -239,12 +227,8 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
         {productForm}
       </FormModal>
 
-      <FormModal visible={showAdjust} title="Adjust Stock" onClose={() => setShowAdjust(false)} onSubmit={adjustStock} submitting={saving} submitLabel="Adjust">
-        <SelectField label="Type" value={adjForm.adjustmentType} onChange={v => setAdjForm(f => ({ ...f, adjustmentType: v }))}
-          options={[{ label: 'Add Stock', value: 'add' }, { label: 'Remove Stock', value: 'remove' }, { label: 'Set to Value', value: 'set' }]} />
-        <Field label="Quantity" value={adjForm.quantity} onChangeText={v => setAdjForm(f => ({ ...f, quantity: v }))} keyboardType="decimal-pad" required />
-        <Field label="Reason" value={adjForm.reason} onChangeText={v => setAdjForm(f => ({ ...f, reason: v }))} multiline placeholder="Reason for adjustment" />
-      </FormModal>
+      <StockAdjustForm product={selected} visible={showAdjust} onClose={() => setShowAdjust(false)}
+        onDone={() => { setShowAdjust(false); setSelected(null); load(); }} />
     </View>
   );
 }
@@ -415,40 +399,40 @@ function WastageTab({ tenantId }: { tenantId: string }) {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ productId: '', quantity: '', reason: '', date: today(), estimatedCost: '' });
+  const [form, setForm] = useState({ warehouseId: '', productId: '', quantity: '', reason: '', estimatedCost: '' });
+  const [places, setPlaces] = useState<any[]>([]);
 
   const load = useCallback(async () => {
     try {
-      const [wData, pData] = await Promise.all([
-        gql<any>(`query($t:UUID!){wastageNotes(tenantId:$t,limit:100)}`, { t: tenantId }),
+      const [wData, pData, whData] = await Promise.all([
+        gql<any>(`query($t:UUID!){wastageNotes(tenantId:$t)}`, { t: tenantId }),
         gql<any>(`{ supplyChainProducts }`),
+        gql<any>(`{ supplyChainWarehouses }`).catch(() => null),
       ]);
       setNotes(parseList(wData?.wastageNotes));
       setProducts(parseList(pData?.supplyChainProducts));
+      setPlaces(parseList(whData?.supplyChainWarehouses));
     } catch { } finally { setLoading(false); }
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
 
   const record = async () => {
-    if (!form.productId || !form.quantity) { Alert.alert('Error', 'Product and quantity required'); return; }
+    const qty = parseFloat(form.quantity) || 0;
+    if (!form.warehouseId || !form.productId || qty <= 0 || !form.reason.trim()) { Alert.alert('Error', 'Choose the warehouse and product, and enter the quantity and reason'); return; }
     setSaving(true);
     try {
-      const data: any = {
-        productId: form.productId,
-        quantity: parseFloat(form.quantity) || 0,
-        reason: form.reason,
-        date: form.date,
-      };
-      if (form.estimatedCost) data.estimatedCost = parseFloat(form.estimatedCost);
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){createWastageNote(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      const product = products.find(p => p.id === form.productId);
+      const unitCost = form.estimatedCost ? (parseFloat(form.estimatedCost) || 0) / qty : Number(product?.cost || 0);
+      await act(`mutation($t:UUID!,$w:UUID!,$r:String!,$l:GenericScalar!){createWastageNote(tenantId:$t,warehouseId:$w,reason:$r,lines:$l)}`,
+        { t: tenantId, w: form.warehouseId, r: form.reason.trim(), l: [{ productId: form.productId, productName: product?.name || '', quantity: qty, unitCost }] });
       setShowCreate(false);
-      setForm({ productId: '', quantity: '', reason: '', date: today(), estimatedCost: '' });
+      setForm({ warehouseId: '', productId: '', quantity: '', reason: '', estimatedCost: '' });
       load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+    } catch (e: any) { Alert.alert('Not recorded', e.message); } finally { setSaving(false); }
   };
 
-  const totalCost = notes.reduce((sum, n) => sum + (Number(n.cost) || 0), 0);
+  const totalCost = notes.reduce((sum, n) => sum + (Number(n.totalCost) || 0), 0);
 
   if (loading) return <Loader />;
   return (
@@ -469,11 +453,11 @@ function WastageTab({ tenantId }: { tenantId: string }) {
           {notes.length === 0 ? <Empty msg="No wastage records" /> : notes.map((n, i) => (
             <View key={n.id} style={[s.row, i < notes.length - 1 && s.border]}>
               <View style={{ flex: 1 }}>
-                <Text style={s.main}>{n.product?.name || '–'}</Text>
-                <Text style={s.sub}>{n.date?.slice(0, 10)} · Qty: {n.quantity}</Text>
+                <Text style={s.main}>{n.noteNumber} · {n.warehouse || 'No warehouse'}</Text>
+                <Text style={s.sub}>{n.noteDate} · {n.lineCount} item{n.lineCount === 1 ? '' : 's'} · {n.status}</Text>
                 {n.reason ? <Text style={s.sub2}>{n.reason}</Text> : null}
               </View>
-              {n.cost ? <Text style={[s.amount, { color: '#DC2626' }]}>{fmt(n.cost)}</Text> : null}
+              {n.totalCost ? <Text style={[s.amount, { color: '#DC2626' }]}>{fmt(n.totalCost)}</Text> : null}
             </View>
           ))}
         </View>
@@ -481,16 +465,16 @@ function WastageTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <FormModal visible={showCreate} title="Record Wastage" onClose={() => setShowCreate(false)} onSubmit={record} submitting={saving}>
+        <PickField label="Warehouse" value={form.warehouseId} items={places} onPick={(id: string) => setForm(f => ({ ...f, warehouseId: id }))} />
         <SelectField
           label="Product"
           value={form.productId}
           onChange={v => setForm(f => ({ ...f, productId: v }))}
           options={products.map(p => ({ label: p.name, value: p.id }))}
         />
-        <Field label="Date" value={form.date} onChangeText={v => setForm(f => ({ ...f, date: v }))} placeholder="YYYY-MM-DD" required />
         <Field label="Quantity" value={form.quantity} onChangeText={v => setForm(f => ({ ...f, quantity: v }))} keyboardType="decimal-pad" required />
-        <Field label="Estimated Cost" value={form.estimatedCost} onChangeText={v => setForm(f => ({ ...f, estimatedCost: v }))} keyboardType="decimal-pad" />
-        <Field label="Reason" value={form.reason} onChangeText={v => setForm(f => ({ ...f, reason: v }))} multiline placeholder="Why was this wasted?" />
+        <Field label="Total cost (blank uses the cost price)" value={form.estimatedCost} onChangeText={v => setForm(f => ({ ...f, estimatedCost: v }))} keyboardType="decimal-pad" />
+        <Field label="Reason" value={form.reason} onChangeText={v => setForm(f => ({ ...f, reason: v }))} multiline placeholder="Why was this wasted?" required />
       </FormModal>
     </View>
   );
@@ -517,8 +501,8 @@ function WarehousesTab({ tenantId }: { tenantId: string }) {
     if (!form.name) { Alert.alert('Error', 'Name required'); return; }
     setSaving(true);
     try {
-      const data = { name: form.name, location: form.location, capacity: parseFloat(form.capacity) || 0 };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){createWarehouse(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      const code = form.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 12) + '-' + Date.now().toString().slice(-4);
+      await act(`mutation($t:UUID!,$d:GenericScalar!){createWarehouse(tenantId:$t,inputJson:$d)}`, { t: tenantId, d: { code, name: form.name.trim(), city: form.location } });
       setShowCreate(false);
       setForm({ name: '', location: '', capacity: '' });
       load();
@@ -531,35 +515,25 @@ function WarehousesTab({ tenantId }: { tenantId: string }) {
       <ScrollView style={{ flex: 1 }}>
         <Text style={s.sectionTitle}>Warehouses ({warehouses.length})</Text>
         <View style={[s.card, { marginBottom: 100 }]}>
-          {warehouses.length === 0 ? <Empty msg="No warehouses" /> : warehouses.map((w, i) => {
-            const pct = w.capacity > 0 ? Math.min(100, (w.usedCapacity / w.capacity) * 100) : 0;
-            const fillColor = pct > 85 ? '#DC2626' : pct > 60 ? GOLD : '#16A34A';
-            return (
-              <View key={w.id} style={[s.row, i < warehouses.length - 1 && s.border, { flexDirection: 'column', alignItems: 'flex-start' }]}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', width: '100%', marginBottom: 4 }}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.main}>{w.name}</Text>
-                    {w.location ? <Text style={s.sub}>{w.location}</Text> : null}
-                  </View>
-                  <View style={{ alignItems: 'flex-end' }}>
-                    <Text style={s.sub}>{w.usedCapacity ?? 0} / {w.capacity ?? 0} units</Text>
-                    <Text style={[s.sub2, { color: fillColor }]}>{Math.round(pct)}% full</Text>
-                  </View>
-                </View>
-                <View style={s.progressBg}>
-                  <View style={[s.progressFill, { width: `${pct}%` as any, backgroundColor: fillColor }]} />
-                </View>
+          {warehouses.length === 0 ? <Empty msg="No warehouses" /> : warehouses.map((w, i) => (
+            <View key={w.id} style={[s.row, i < warehouses.length - 1 && s.border]}>
+              <View style={{ flex: 1 }}>
+                <Text style={s.main}>{w.name}</Text>
+                <Text style={s.sub}>{[w.code, w.location !== 'N/A' ? w.location : '', w.branchName].filter(Boolean).join(' · ')}</Text>
               </View>
-            );
-          })}
+              <View style={{ alignItems: 'flex-end' }}>
+                <Text style={s.amount}>{Number(w.items || 0).toLocaleString()} units</Text>
+                <Text style={s.sub2}>{fmt(w.totalValue)}</Text>
+              </View>
+            </View>
+          ))}
         </View>
       </ScrollView>
       <FAB onPress={() => setShowCreate(true)} />
 
       <FormModal visible={showCreate} title="New Warehouse" onClose={() => setShowCreate(false)} onSubmit={create} submitting={saving}>
         <Field label="Name" value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} required />
-        <Field label="Location" value={form.location} onChangeText={v => setForm(f => ({ ...f, location: v }))} placeholder="Physical address or zone" />
-        <Field label="Capacity (units)" value={form.capacity} onChangeText={v => setForm(f => ({ ...f, capacity: v }))} keyboardType="numeric" />
+        <Field label="Town or city" value={form.location} onChangeText={v => setForm(f => ({ ...f, location: v }))} placeholder="Physical address or zone" />
       </FormModal>
     </View>
   );

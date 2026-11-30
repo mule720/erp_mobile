@@ -8,7 +8,7 @@ import {
   TouchableOpacity, Modal, TextInput, Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import ModuleTabs from '../components/ModuleTabs';
 import FormModal from '../components/FormModal';
@@ -64,7 +64,7 @@ function ProjectsTab({ tenantId }: { tenantId: string }) {
     setLoading(true);
     try {
       const d = await gql<any>(
-        `query($t:UUID!,$s:String){projects(tenantId:$t,status:$s,limit:100){id projectCode name status startDate endDate budgetAmount billedAmount taskCount tasksDone riskLevel notes}}`,
+        `query($t:UUID!,$s:String){projects(tenantId:$t,status:$s,limit:100)}`,
         { t: tenantId, s: statusFilter === 'all' ? null : statusFilter }
       );
       const list = d?.projects || [];
@@ -85,8 +85,7 @@ function ProjectsTab({ tenantId }: { tenantId: string }) {
     setSaving(true);
     try {
       const inp = { name: form.name, notes: form.notes, startDate: form.startDate || null, endDate: form.endDate || null, budgetAmount: Number(form.budgetAmount) || 0 };
-      const d = await gql<any>(`mutation($t:UUID!,$inp:GenericScalar!){createProject(tenantId:$t,inputJson:$inp){ok error projectCode}}`, { t: tenantId, inp });
-      if (!d?.createProject?.ok) throw new Error(d?.createProject?.error || 'Failed');
+      await act(`mutation($t:UUID!,$inp:GenericScalar!){createProject(tenantId:$t,inputJson:$inp)}`, { t: tenantId, inp });
       setShowCreate(false); setForm({ name: '', notes: '', startDate: '', endDate: '', budgetAmount: '' }); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -195,7 +194,7 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
     setLoading(true);
     try {
       const d = await gql<any>(
-        `query($t:UUID!,$s:String){serviceTickets(tenantId:$t,status:$s,limit:100){id ticketNumber subject description priority status channel createdAt slaDueAt assignedToName customerName resolutionNotes}}`,
+        `query($t:UUID!,$s:String){serviceTickets(tenantId:$t,status:$s,limit:100)}`,
         { t: tenantId, s: statusFilter === 'all' ? null : statusFilter }
       );
       const list = d?.serviceTickets || [];
@@ -216,11 +215,8 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
     if (!form.subject) { Alert.alert('Error', 'Subject required'); return; }
     setSaving(true);
     try {
-      const d = await gql<any>(
-        `mutation($t:UUID!,$subj:String!,$desc:String,$pri:String,$chan:String){createServiceTicket(tenantId:$t,subject:$subj,description:$desc,priority:$pri,channel:$chan){ok error}}`,
-        { t: tenantId, subj: form.subject, desc: form.description, pri: form.priority, chan: form.channel }
-      );
-      if (!d?.createServiceTicket?.ok) throw new Error(d?.createServiceTicket?.error || 'Failed');
+      await act(`mutation($t:UUID!,$d:GenericScalar!){createServiceTicket(tenantId:$t,inputJson:$d)}`,
+        { t: tenantId, d: { subject: form.subject, description: form.description, priority: form.priority, channel: form.channel } });
       setShowCreate(false); setForm({ subject: '', description: '', priority: 'medium', channel: 'portal' }); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };

@@ -7,7 +7,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, TextInput, Alert,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import ModuleTabs from '../components/ModuleTabs';
 import StatusBadge from '../components/StatusBadge';
@@ -235,7 +235,7 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
 
   const updateStatus = async (lead: any, status: string) => {
     try {
-      await gql<any>(`mutation($id:UUID!,$s:String!){updateLead(id:$id,input:{stage:$s}){ok error}}`, { id: lead.id, s: status });
+      await act(`mutation($id:UUID!,$n:String!,$s:String!){updateLead(id:$id,input:{name:$n,stage:$s}){ok}}`, { id: lead.id, n: lead.name, s: status });
       setSelected(null); load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };

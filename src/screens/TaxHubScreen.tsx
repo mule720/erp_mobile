@@ -7,7 +7,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
 import ModuleTabs from '../components/ModuleTabs';
@@ -112,7 +112,7 @@ function TaxRatesTab({ tenantId }: { tenantId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const d = await gql<any>(`query{taxProfiles{id name code taxType calculationMethod isActive appliesTo jurisdiction description}}`, {});
+      const d = await gql<any>(`query{taxProfiles{id name code taxType calculationMethod isActive appliesTo jurisdiction description bands{rate}}}`, {});
       const raw = d?.taxProfiles;
       setRates(Array.isArray(raw) ? raw : (typeof raw === 'string' ? JSON.parse(raw) : []));
     } catch {} finally { setLoading(false); }
@@ -121,11 +121,14 @@ function TaxRatesTab({ tenantId }: { tenantId: string }) {
   useEffect(() => { load(); }, [load]);
 
   const create = async () => {
-    if (!form.name) { Alert.alert('Error', 'Name required'); return; }
+    const rate = parseFloat(form.rate);
+    if (!form.name || !(rate >= 0 && rate <= 100)) { Alert.alert('Error', 'Enter a name and a rate from 0 to 100'); return; }
     setSaving(true);
     try {
-      const data = { name: form.name, rate: parseFloat(form.rate) || 0, taxType: form.taxType };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){saveTaxRateProfile(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      const code = form.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 20) + '-' + Date.now().toString().slice(-4);
+      const data = { code, name: form.name.trim(), taxType: form.taxType, currency: getCurrency(),
+        bands: [{ name: form.name.trim(), sequence: 1, lowerLimit: '0', upperLimit: '', rate: String(rate), fixedAmount: '0' }] };
+      await act(`mutation($d:GenericScalar!){saveTaxRateProfile(inputJson:$d)}`, { d: data });
       setShowCreate(false);
       setForm({ name: '', rate: '', taxType: 'vat' });
       load();
@@ -148,7 +151,7 @@ function TaxRatesTab({ tenantId }: { tenantId: string }) {
                 <Text style={s.sub}>{r.taxType?.toUpperCase()}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.amount}>{r.rate}%</Text>
+                <Text style={s.amount}>{r.bands?.length > 1 ? `${r.bands.length} bands` : r.bands?.length ? `${Number(r.bands[0].rate)}%` : '–'}</Text>
                 <Text style={{ fontSize: 11, color: r.isActive ? '#16A34A' : '#94A3B8', marginTop: 2 }}>{r.isActive ? 'Active' : 'Inactive'}</Text>
               </View>
             </View>
@@ -199,7 +202,7 @@ function SmartInvoiceTab({ tenantId }: { tenantId: string }) {
   const sendToZra = async (inv: any) => {
     setSending(inv.id);
     try {
-      await gql<any>(`mutation($id:UUID!){submitInvoiceForFiscalisation(invoiceId:$id){ok error}}`, { id: inv.id });
+      await act(`mutation($id:UUID!){submitInvoiceForFiscalisation(invoiceId:$id)}`, { id: inv.id });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSending(null); }
   };

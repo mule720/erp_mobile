@@ -7,7 +7,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert, RefreshControl,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import ModuleTabs from '../components/ModuleTabs';
 import StatusBadge from '../components/StatusBadge';
@@ -115,7 +115,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
 
   const sendInvoice = async (inv: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!,$s:String!){updateInvoiceStatus(id:$id,status:$s){ok error}}`, { id: inv.id, s: 'sent' });
+      await act(`mutation($id:UUID!,$s:String!){updateInvoiceStatus(id:$id,status:$s){ok}}`, { id: inv.id, s: 'sent' });
       setSelected(null); load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -125,10 +125,11 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
     setSaving(true);
     try {
       const cust = customers.find(c => c.name === (selected?.customer?.name || selected?.customerName));
-      await gql<any>(
-        `mutation($t:UUID!,$cid:UUID,$d:Date!,$a:Float!,$m:String!,$r:String,$alloc:GenericScalar){recordCustomerPayment(tenantId:$t,customerId:$cid,paymentDate:$d,amount:$a,method:$m,reference:$r,invoiceAllocations:$alloc){ok error}}`,
+      if (!cust) throw new Error('The customer on this invoice was not found, so the payment was not recorded. Record it on the website.');
+      await act(
+        `mutation($t:UUID!,$cid:UUID!,$d:Date!,$a:Float!,$m:String,$r:String,$alloc:GenericScalar){recordCustomerPayment(tenantId:$t,customerId:$cid,paymentDate:$d,amount:$a,method:$m,reference:$r,invoiceAllocations:$alloc)}`,
         {
-          t: tenantId, cid: cust?.id || undefined,
+          t: tenantId, cid: cust.id,
           d: today(), a: parseFloat(payForm.amount),
           m: payForm.method, r: payForm.reference,
           alloc: selected ? [{ invoiceId: selected.id, amount: parseFloat(payForm.amount) }] : undefined,
@@ -290,7 +291,9 @@ function SalesOrdersTab({ tenantId }: { tenantId: string }) {
 
   const createInvoice = async (order: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!){createInvoiceFromSalesOrder(salesOrderId:$id){ok error}}`, { id: order.id });
+      // dated today and due in 30 days
+      const due = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      await act(`mutation($id:UUID!,$i:Date!,$d:Date!){createInvoiceFromSalesOrder(salesOrderId:$id,invoiceDate:$i,dueDate:$d){ok error}}`, { id: order.id, i: today(), d: due });
       Alert.alert('Success', 'Invoice created from sales order'); setSelected(null); load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -395,7 +398,7 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
     setSaving(true);
     try {
       const lines = form.lines.map(l => ({ description: l.description, quantity: parseFloat(l.quantity) || 1, unitPrice: parseFloat(l.unitPrice) || 0 }));
-      await gql<any>(`mutation($t:UUID!,$cid:UUID!,$d:Date!,$v:Date,$l:GenericScalar,$n:String,$cur:String){createQuotation(tenantId:$t,customerId:$cid,quoteDate:$d,validUntil:$v,lines:$l,notes:$n,currency:$cur){ok error}}`,
+      await act(`mutation($t:UUID!,$cid:UUID!,$d:Date!,$v:Date,$l:GenericScalar!,$n:String,$cur:String){createQuotation(tenantId:$t,customerId:$cid,quoteDate:$d,validUntil:$v,lines:$l,notes:$n,currency:$cur)}`,
         { t: tenantId, cid: form.customerId, d: form.quoteDate, v: form.validUntil || undefined, l: lines, n: form.notes, cur: form.currency });
       setShowCreate(false); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
@@ -403,7 +406,7 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
 
   const convertToOrder = async (q: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!){convertQuotationToOrder(quotationId:$id){ok error}}`, { id: q.id });
+      await act(`mutation($id:UUID!){convertQuotationToOrder(quotationId:$id)}`, { id: q.id });
       Alert.alert('Success', 'Converted to Sales Order'); setSelected(null); load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };

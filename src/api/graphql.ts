@@ -10,11 +10,12 @@ export const API_URL = (process.env as Record<string, string | undefined>).EXPO_
 
 const TIMEOUT_MS = 25_000;
 
+// As the website: the refresh token buys a new access token and stays the same.
 const REFRESH_MUTATION = `
   mutation RefreshToken($refreshToken: String!) {
-    refreshToken(refreshToken: $refreshToken) {
+    authRefresh(refreshToken: $refreshToken) {
+      ok
       token
-      refreshToken
     }
   }
 `;
@@ -55,12 +56,9 @@ async function refreshAccessToken(): Promise<string | null> {
   const refreshToken = await SecureStore.getItemAsync('erp_refresh_token');
   if (!refreshToken) return null;
   const json = await post({ query: REFRESH_MUTATION, variables: { refreshToken } });
-  const data = json?.data?.refreshToken;
-  if (data?.token) {
+  const data = json?.data?.authRefresh;
+  if (data?.ok && data.token) {
     await SecureStore.setItemAsync('erp_token', data.token);
-    if (data.refreshToken) {
-      await SecureStore.setItemAsync('erp_refresh_token', data.refreshToken);
-    }
     return data.token;
   }
   return null;
@@ -89,7 +87,8 @@ export async function gql<T = any>(
     const json = await post({ query, variables }, token ? { Authorization: `Bearer ${token}` } : {});
     reportOnline();
     // Throw only when there is no data at all (hard failure), not on partial field errors
-    if (json.errors?.length && !json.data) throw new Error(json.errors[0].message);
+    // For a change, any error counts: the server answers a refused one with an empty result beside the error.
+    if (json.errors?.length && (!json.data || isMutation(query))) throw new Error(json.errors[0].message);
     if (key && !json.errors?.length && json.data) save(key, json.data);
     return json.data as T;
   } catch (e) {
@@ -104,4 +103,13 @@ export async function gql<T = any>(
     if (isMutation(query)) throw new OfflineError("You're offline. Nothing was changed; this needs an internet connection.");
     throw e;
   }
+}
+
+/** Make one change. Many actions answer { ok: false, error } instead of failing, so that is turned into an error too. */
+export async function act<T = any>(query: string, variables?: Record<string, any>): Promise<T> {
+  const data = await gql<any>(query, variables);
+  const result = data ? (Object.values(data)[0] as any) : null;
+  if (!result) throw new Error('The server did not accept the change.');
+  if (result.ok === false) throw new Error(result.error || result.message || 'The server did not accept the change.');
+  return result as T;
 }

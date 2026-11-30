@@ -7,7 +7,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert, TextInput, RefreshControl,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
 import ModuleTabs from '../components/ModuleTabs';
@@ -280,7 +280,7 @@ function EmployeesTab({ tenantId }: { tenantId: string }) {
       {
         text: 'Deactivate', style: 'destructive', onPress: async () => {
           try {
-            await gql<any>(`mutation($id:UUID!,$r:String!,$d:Date!){terminateEmployee(employeeId:$id,reason:$r,terminationDate:$d){ok error}}`, { id: emp.id, r: 'Terminated via mobile', d: today() });
+            await act(`mutation($id:UUID!,$d:Date){terminateEmployee(employeeId:$id,terminationDate:$d){ok error}}`, { id: emp.id, d: today() });
             setSelected(null);
             load();
           } catch (e: any) { Alert.alert('Error', e.message); }
@@ -441,8 +441,9 @@ function LeaveTab({ tenantId, employeeId }: { tenantId: string; employeeId: stri
     if (!form.leaveTypeId || !form.startDate || !form.endDate) { Alert.alert('Error', 'Fill all required fields'); return; }
     setSaving(true);
     try {
-      await gql<any>(
-        `mutation($t:UUID!,$e:UUID!,$lt:UUID!,$s:Date!,$end:Date!,$r:String){createLeaveRequest(tenantId:$t,employeeId:$e,leaveTypeId:$lt,startDate:$s,endDate:$end,reason:$r){ok error}}`,
+      if (!employeeId) throw new Error('Your sign-in is not linked to an employee record, so leave cannot be requested here.');
+      await act(
+        `mutation($t:UUID!,$e:UUID!,$lt:UUID!,$s:Date!,$end:Date!,$r:String){applyForLeave(tenantId:$t,employeeId:$e,leaveTypeId:$lt,startDate:$s,endDate:$end,reason:$r){ok error}}`,
         { t: tenantId, e: employeeId, lt: form.leaveTypeId, s: form.startDate, end: form.endDate, r: form.reason }
       );
       setShowApply(false);
@@ -584,8 +585,12 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
     if (!runForm.period) { Alert.alert('Error', 'Period required'); return; }
     setSaving(true);
     try {
-      await gql<any>(`mutation($t:UUID!,$p:String!,$c:String){createPayrollRun(tenantId:$t,period:$p,currency:$c){ok error}}`,
-        { t: tenantId, p: runForm.period, c: runForm.currency });
+      const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(runForm.period.trim());
+      if (!m) throw new Error('Enter the pay month as year-month, for example 2026-11.');
+      const days = new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate();
+      const label = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+      await act(`mutation($t:UUID!,$l:String!,$s:Date!,$e:Date!){createPayrollRun(tenantId:$t,periodLabel:$l,periodStart:$s,periodEnd:$e){ok error}}`,
+        { t: tenantId, l: label, s: `${m[1]}-${m[2]}-01`, e: `${m[1]}-${m[2]}-${days}` });
       setShowCreateRun(false);
       setRunForm({ period: '', currency: getCurrency() });
       load();
@@ -608,7 +613,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
 
   const reopenRun = async (run: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!,$r:String){reopenPayrollRun(runId:$id,reason:$r){ok error}}`, { id: run.id, r: 'Reopened from mobile' });
+      await act(`mutation($id:UUID!,$r:String!){reopenPayrollRun(runId:$id,reason:$r){ok error}}`, { id: run.id, r: 'Reopened from mobile' });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -687,8 +692,7 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
 
       <FormModal visible={showCreateRun} title="New Payroll Run" onClose={() => setShowCreateRun(false)} onSubmit={createRun} submitting={saving}>
         <Field label="Period" value={runForm.period} onChangeText={v => setRunForm(f => ({ ...f, period: v }))} placeholder="e.g. 2026-08" required />
-        <SelectField label="Currency" value={runForm.currency} onChange={v => setRunForm(f => ({ ...f, currency: v }))}
-          options={currencyChoices()} />
+        
       </FormModal>
 
       {/* Payslip detail modal */}
@@ -803,7 +807,7 @@ function TimesheetsTab({ tenantId, employeeId }: { tenantId: string; employeeId:
   const approveSheet = async (ts: any) => {
     setSaving(true);
     try {
-      await gql<any>(`mutation($id:UUID!){approveTimesheet(timesheetId:$id){ok error}}`, { id: ts.id });
+      await act(`mutation($id:UUID!){approveTimesheet(timesheetId:$id,approve:true)}`, { id: ts.id });
       setSelected(null);
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
@@ -818,8 +822,8 @@ function TimesheetsTab({ tenantId, employeeId }: { tenantId: string; employeeId:
           {sheets.length === 0 ? <Empty msg="No timesheets" /> : sheets.map((ts, i) => (
             <TouchableOpacity key={ts.id} style={[s.row, i < sheets.length - 1 && s.border]} onPress={() => setSelected(ts)} activeOpacity={0.7}>
               <View style={{ flex: 1 }}>
-                <Text style={s.main}>{ts.employee?.firstName} {ts.employee?.lastName}</Text>
-                <Text style={s.sub}>Week of {ts.weekStart}</Text>
+                <Text style={s.main}>{ts.employeeName}</Text>
+                <Text style={s.sub}>{ts.periodStart} to {ts.periodEnd}</Text>
                 <Text style={s.sub2}>{ts.totalHours} hrs total</Text>
               </View>
               <StatusBadge status={ts.status} />
@@ -837,8 +841,8 @@ function TimesheetsTab({ tenantId, employeeId }: { tenantId: string; employeeId:
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {([
-                ['Employee', `${selected.employee?.firstName} ${selected.employee?.lastName}`],
-                ['Week of', selected.weekStart],
+                ['Employee', selected.employeeName],
+                ['Period', `${selected.periodStart} to ${selected.periodEnd}`],
                 ['Total Hours', `${selected.totalHours} hrs`],
                 ['Status', selected.status],
               ] as [string, string][]).map(([l, v]) => (

@@ -1,3 +1,4 @@
+import PickField from '../components/PickField';
 import SafeHeader from '../components/SafeHeader';
 import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
@@ -7,7 +8,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Modal, Alert, RefreshControl,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 const parseList = (v: any): any[] => Array.isArray(v) ? v : (typeof v === 'string' ? (() => { try { return JSON.parse(v); } catch { return []; } })() : []);
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
@@ -56,7 +57,7 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
     usefulLife: '', residualValue: '', depreciationMethod: 'straight_line',
     location: '', serialNumber: '',
   });
-  const [disposeForm, setDisposeForm] = useState({ disposalDate: today(), disposalValue: '' });
+  const [disposeForm, setDisposeForm] = useState({ disposalDate: today(), disposalType: 'sale', disposalValue: '' });
 
   const load = useCallback(async () => {
     try {
@@ -72,37 +73,31 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
   useEffect(() => { load(); }, [load]);
 
   const createAsset = async () => {
-    if (!form.name) { Alert.alert('Error', 'Asset name required'); return; }
+    if (!form.name || !((parseFloat(form.purchasePrice) || 0) > 0)) { Alert.alert('Error', 'Enter the asset name and what it cost'); return; }
     setSaving(true);
     try {
-      const data: any = {
-        name: form.name,
-        categoryId: form.categoryId || undefined,
-        purchaseDate: form.purchaseDate,
-        purchasePrice: parseFloat(form.purchasePrice) || 0,
-        usefulLife: parseInt(form.usefulLife) || 0,
-        residualValue: parseFloat(form.residualValue) || 0,
-        depreciationMethod: form.depreciationMethod,
-        location: form.location || undefined,
-        serialNumber: form.serialNumber || undefined,
-      };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){createFixedAsset(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      await act(
+        `mutation($t:UUID!,$no:String!,$name:String!,$cat:UUID,$d:Date!,$cost:Float!,$m:String,$life:Int,$salv:Float,$loc:String,$sn:String,$cur:String){createFixedAsset(tenantId:$t,assetNumber:$no,name:$name,categoryId:$cat,acquisitionDate:$d,acquisitionCost:$cost,depreciationMethod:$m,usefulLifeYears:$life,salvageValue:$salv,location:$loc,serialNumber:$sn,currency:$cur)}`,
+        { t: tenantId, no: 'FA-' + Date.now().toString().slice(-8), name: form.name, cat: form.categoryId || null, d: form.purchaseDate,
+          cost: parseFloat(form.purchasePrice), m: form.depreciationMethod, life: parseInt(form.usefulLife) || 5,
+          salv: parseFloat(form.residualValue) || 0, loc: form.location, sn: form.serialNumber, cur: getCurrency() }
+      );
       setShowCreate(false);
       setForm({ name: '', categoryId: '', purchaseDate: today(), purchasePrice: '', usefulLife: '', residualValue: '', depreciationMethod: 'straight_line', location: '', serialNumber: '' });
       load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+    } catch (e: any) { Alert.alert('Asset not added', e.message); } finally { setSaving(false); }
   };
 
   const disposeAsset = async () => {
     if (!selected) return;
     setSaving(true);
     try {
-      await gql<any>(`mutation($id:UUID!,$date:Date!,$val:Float!){disposeAsset(assetId:$id,disposalDate:$date,disposalValue:$val){ok error}}`,
-        { id: selected.id, date: disposeForm.disposalDate, val: parseFloat(disposeForm.disposalValue) || 0 });
+      await act(`mutation($id:UUID!,$date:Date!,$type:String!,$val:Float){disposeAsset(assetId:$id,disposalDate:$date,disposalType:$type,proceeds:$val)}`,
+        { id: selected.id, date: disposeForm.disposalDate, type: disposeForm.disposalType, val: parseFloat(disposeForm.disposalValue) || 0 });
       setShowDispose(false);
       setSelected(null);
       load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
+    } catch (e: any) { Alert.alert('Not disposed', e.message); } finally { setSaving(false); }
   };
 
   if (loading) return <Loader />;
@@ -115,11 +110,11 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
             <TouchableOpacity key={a.id} style={[s.row, i < assets.length - 1 && s.border]} onPress={() => setSelected(a)} activeOpacity={0.7}>
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{a.name}</Text>
-                <Text style={s.sub}>{a.category?.name || 'Uncategorised'} · {a.purchaseDate?.slice(0, 10)}</Text>
+                <Text style={s.sub}>{a.category || 'Uncategorised'} · {a.acquisitionDate}</Text>
                 {a.location && <Text style={s.sub2}>{a.location}</Text>}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.amount}>{fmt(a.currentValue)}</Text>
+                <Text style={s.amount}>{fmt(a.bookValue)}</Text>
                 <View style={{ marginTop: 4 }}><StatusBadge status={a.status} /></View>
               </View>
             </TouchableOpacity>
@@ -137,11 +132,12 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
               {[
-                ['Category', selected.category?.name],
-                ['Purchase Date', selected.purchaseDate?.slice(0, 10)],
-                ['Purchase Price', fmt(selected.purchasePrice)],
-                ['Current Value', fmt(selected.currentValue)],
-                ['Useful Life', selected.usefulLife ? `${selected.usefulLife} years` : undefined],
+                ['Asset number', selected.assetNumber],
+                ['Category', selected.category],
+                ['Purchase Date', selected.acquisitionDate],
+                ['Purchase Price', fmt(selected.acquisitionCost)],
+                ['Current Value', fmt(selected.bookValue)],
+                ['Useful Life', selected.usefulLifeYears ? `${selected.usefulLifeYears} years` : undefined],
                 ['Depreciation', selected.depreciationMethod?.replace('_', ' ')],
                 ['Location', selected.location],
                 ['Serial #', selected.serialNumber],
@@ -172,11 +168,13 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
         <Field label={`Purchase Price (${getCurrency()})`} value={form.purchasePrice} onChangeText={v => setForm(f => ({ ...f, purchasePrice: v }))} keyboardType="decimal-pad" />
         <Field label="Useful Life (years)" value={form.usefulLife} onChangeText={v => setForm(f => ({ ...f, usefulLife: v }))} keyboardType="numeric" />
         <Field label={`Residual Value (${getCurrency()})`} value={form.residualValue} onChangeText={v => setForm(f => ({ ...f, residualValue: v }))} keyboardType="decimal-pad" />
-        <SelectField label="Depreciation Method" value={form.depreciationMethod} onChange={v => setForm(f => ({ ...f, depreciationMethod: v }))} options={[{ label: 'Straight Line', value: 'straight_line' }, { label: 'Reducing Balance', value: 'reducing_balance' }]} />
+        <SelectField label="Depreciation Method" value={form.depreciationMethod} onChange={v => setForm(f => ({ ...f, depreciationMethod: v }))} options={[{ label: 'Straight Line', value: 'straight_line' }, { label: 'Reducing Balance', value: 'double_declining' }]} />
       </FormModal>
 
       <FormModal visible={showDispose} title="Dispose Asset" onClose={() => setShowDispose(false)} onSubmit={disposeAsset} submitting={saving} submitLabel="Dispose">
         <Field label="Disposal Date" value={disposeForm.disposalDate} onChangeText={v => setDisposeForm(f => ({ ...f, disposalDate: v }))} required placeholder="YYYY-MM-DD" />
+        <SelectField label="How" value={disposeForm.disposalType} onChange={v => setDisposeForm(f => ({ ...f, disposalType: v }))}
+          options={[{ label: 'Sold', value: 'sale' }, { label: 'Scrapped', value: 'scrap' }, { label: 'Donated', value: 'donation' }]} />
         <Field label={`Disposal Value (${getCurrency()})`} value={disposeForm.disposalValue} onChangeText={v => setDisposeForm(f => ({ ...f, disposalValue: v }))} keyboardType="decimal-pad" />
       </FormModal>
     </View>
@@ -186,60 +184,76 @@ function AssetRegisterTab({ tenantId }: { tenantId: string }) {
 /* ─────────────────────────── DEPRECIATION ─────────────────────────── */
 function DepreciationTab({ tenantId }: { tenantId: string }) {
   const { isAdmin } = useRole();
-  const [schedules, setSchedules] = useState<any[]>([]);
+  const [assets, setAssets] = useState<any[]>([]);
+  const [assetId, setAssetId] = useState('');
+  const [rows, setRows] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [running, setRunning] = useState(false);
   const [showRun, setShowRun] = useState(false);
   const [period, setPeriod] = useState('');
 
-  const load = useCallback(async () => {
-    try {
-      const d = await gql<any>(`query($t:UUID!){assetDepreciationSchedule(tenantId:$t)}`, { t: tenantId });
-      setSchedules(parseList(d?.assetDepreciationSchedule));
-    } catch {} finally { setLoading(false); }
+  useEffect(() => {
+    gql<any>(`query($t:UUID!){fixedAssets(tenantId:$t)}`, { t: tenantId })
+      .then(d => { const all = parseList(d?.fixedAssets); setAssets(all); if (all[0]) setAssetId(all[0].id); })
+      .catch((e: any) => Alert.alert('Could not read the assets', e.message))
+      .finally(() => setLoading(false));
   }, [tenantId]);
+
+  const load = useCallback(async () => {
+    if (!assetId) return;
+    setBusy(true);
+    try {
+      const d = await gql<any>(`query($a:UUID!){assetDepreciationSchedule(assetId:$a)}`, { a: assetId });
+      setRows(parseList(d?.assetDepreciationSchedule));
+    } catch (e: any) { setRows([]); Alert.alert('Could not read the schedule', e.message); } finally { setBusy(false); }
+  }, [assetId]);
 
   useEffect(() => { load(); }, [load]);
 
   const runDepreciation = async () => {
-    if (!period) { Alert.alert('Error', 'Enter a period (e.g. 2024-01)'); return; }
+    const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(period.trim());
+    if (!m) { Alert.alert('Error', 'Enter the month as year-month, for example 2026-11'); return; }
+    // posted on the last day of that month
+    const last = `${m[1]}-${m[2]}-${String(new Date(Date.UTC(Number(m[1]), Number(m[2]), 0)).getUTCDate()).padStart(2, '0')}`;
     setRunning(true);
     try {
-      await gql<any>(`mutation($t:UUID!,$p:String!){runDepreciation(tenantId:$t,period:$p){ok error}}`, { t: tenantId, p: period });
+      await act(`mutation($a:UUID!,$d:Date!){runDepreciation(assetId:$a,periodDate:$d)}`, { a: assetId, d: last });
       setShowRun(false);
       setPeriod('');
       load();
-    } catch (e: any) { Alert.alert('Error', e.message); } finally { setRunning(false); }
+    } catch (e: any) { Alert.alert('Not posted', e.message); } finally { setRunning(false); }
   };
 
   if (loading) return <Loader />;
+  const posted = rows.length > 0 && rows[0].posted;
   return (
     <View style={{ flex: 1 }}>
       <ScrollView style={{ flex: 1 }}>
-        {isAdmin && (
-          <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
-            <ActionBtn label="Run Depreciation" color={GOLD} onPress={() => setShowRun(true)} />
+        <View style={{ paddingHorizontal: 16, paddingTop: 12 }}>
+          <PickField label="Asset" value={assetId} items={assets} onPick={setAssetId} />
+          {isAdmin && !!assetId && <ActionBtn label="Post one month's depreciation" color={GOLD} onPress={() => setShowRun(true)} />}
+        </View>
+        <Text style={s.sectionTitle}>{posted ? 'Posted depreciation' : 'Expected depreciation (nothing posted yet)'}</Text>
+        {busy ? <Loader /> : (
+          <View style={[s.card, { marginBottom: 32 }]}>
+            {rows.length === 0 ? <Empty msg="No depreciation records" /> : rows.slice(0, 60).map((sc, i) => (
+              <View key={`${sc.periodDate || sc.period}-${i}`} style={[s.row, i < Math.min(rows.length, 60) - 1 && s.border]}>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.main}>{String(sc.periodDate || sc.period)}</Text>
+                  <Text style={s.sub2}>Total so far: {fmt(sc.accumulatedDepreciation)}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end' }}>
+                  <Text style={s.amount}>{fmt(sc.depreciationAmount)}</Text>
+                  <Text style={{ fontSize: 11, color: '#64748B', marginTop: 3 }}>Book: {fmt(sc.bookValue)}</Text>
+                </View>
+              </View>
+            ))}
           </View>
         )}
-        <Text style={s.sectionTitle}>Depreciation Schedules ({schedules.length})</Text>
-        <View style={[s.card, { marginBottom: 32 }]}>
-          {schedules.length === 0 ? <Empty msg="No depreciation records" /> : schedules.map((sc, i) => (
-            <View key={sc.id} style={[s.row, i < schedules.length - 1 && s.border]}>
-              <View style={{ flex: 1 }}>
-                <Text style={s.main}>{sc.asset?.name || sc.asset_name}</Text>
-                <Text style={s.sub}>Period: {sc.period}</Text>
-                <Text style={s.sub2}>Cumulative: {fmt(sc.cumulativeDepreciation ?? sc.cumulative_depreciation)}</Text>
-              </View>
-              <View style={{ alignItems: 'flex-end' }}>
-                <Text style={s.amount}>{fmt(sc.depreciationAmount ?? sc.depreciation_amount)}</Text>
-                <Text style={{ fontSize: 11, color: '#64748B', marginTop: 3 }}>Book: {fmt(sc.bookValue ?? sc.book_value)}</Text>
-              </View>
-            </View>
-          ))}
-        </View>
       </ScrollView>
-      <FormModal visible={showRun} title="Run Depreciation" onClose={() => setShowRun(false)} onSubmit={runDepreciation} submitting={running} submitLabel="Run">
-        <Field label="Period (YYYY-MM)" value={period} onChangeText={setPeriod} required placeholder="e.g. 2024-01" />
+      <FormModal visible={showRun} title="Post Depreciation" onClose={() => setShowRun(false)} onSubmit={runDepreciation} submitting={running} submitLabel="Post">
+        <Field label="Month (YYYY-MM)" value={period} onChangeText={setPeriod} required placeholder="e.g. 2026-11" />
       </FormModal>
     </View>
   );
@@ -251,7 +265,7 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ name: '', depreciationRate: '', depreciationMethod: 'straight_line' });
+  const [form, setForm] = useState({ name: '', usefulLife: '5', depreciationMethod: 'straight_line' });
 
   const load = useCallback(async () => {
     try {
@@ -266,10 +280,11 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
     if (!form.name) { Alert.alert('Error', 'Name required'); return; }
     setSaving(true);
     try {
-      const data = { name: form.name, depreciationRate: parseFloat(form.depreciationRate) || 0, depreciationMethod: form.depreciationMethod };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){createAssetCategory(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      const code = form.name.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '-').slice(0, 12) + '-' + Date.now().toString().slice(-4);
+      await act(`mutation($t:UUID!,$n:String!,$c:String!,$m:String,$l:Int){createAssetCategory(tenantId:$t,name:$n,code:$c,defaultDepreciationMethod:$m,defaultUsefulLifeYears:$l)}`,
+        { t: tenantId, n: form.name.trim(), c: code, m: form.depreciationMethod, l: parseInt(form.usefulLife) || 5 });
       setShowCreate(false);
-      setForm({ name: '', depreciationRate: '', depreciationMethod: 'straight_line' });
+      setForm({ name: '', usefulLife: '5', depreciationMethod: 'straight_line' });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -284,9 +299,9 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
             <View key={c.id} style={[s.row, i < categories.length - 1 && s.border]}>
               <View style={{ flex: 1 }}>
                 <Text style={s.main}>{c.name}</Text>
-                <Text style={s.sub}>{c.depreciationMethod?.replace('_', ' ')}</Text>
+                <Text style={s.sub}>{c.defaultDepreciationMethod?.replace('_', ' ')}</Text>
               </View>
-              <Text style={s.amount}>{c.depreciationRate}%</Text>
+              <Text style={s.amount}>{c.defaultUsefulLifeYears} years</Text>
             </View>
           ))}
         </View>
@@ -294,8 +309,8 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
       <FormModal visible={showCreate} title="New Category" onClose={() => setShowCreate(false)} onSubmit={create} submitting={saving}>
         <Field label="Name" value={form.name} onChangeText={v => setForm(f => ({ ...f, name: v }))} required />
-        <Field label="Depreciation Rate (%)" value={form.depreciationRate} onChangeText={v => setForm(f => ({ ...f, depreciationRate: v }))} keyboardType="decimal-pad" />
-        <SelectField label="Depreciation Method" value={form.depreciationMethod} onChange={v => setForm(f => ({ ...f, depreciationMethod: v }))} options={[{ label: 'Straight Line', value: 'straight_line' }, { label: 'Reducing Balance', value: 'reducing_balance' }]} />
+        <Field label="Useful life (years)" value={form.usefulLife} onChangeText={v => setForm(f => ({ ...f, usefulLife: v }))} keyboardType="numeric" />
+        <SelectField label="Depreciation Method" value={form.depreciationMethod} onChange={v => setForm(f => ({ ...f, depreciationMethod: v }))} options={[{ label: 'Straight Line', value: 'straight_line' }, { label: 'Reducing Balance', value: 'double_declining' }]} />
       </FormModal>
     </View>
   );
@@ -340,8 +355,8 @@ function MaintenanceTab({ tenantId }: { tenantId: string }) {
     if (!form.maintenanceType) { Alert.alert('Error', 'Enter maintenance type'); return; }
     setSaving(true);
     try {
-      const data = { assetId: form.assetId, maintenanceType: form.maintenanceType, scheduledDate: form.scheduledDate, description: form.description, estimatedCost: parseFloat(form.estimatedCost) || 0 };
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){addMaintenanceRecord(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: data });
+      await act(`mutation($a:UUID!,$k:String!,$d:Date!,$x:String!,$c:Float){addMaintenanceRecord(assetId:$a,maintenanceType:$k,scheduledDate:$d,maintenanceDescription:$x,cost:$c)}`,
+        { a: form.assetId, k: form.maintenanceType, d: form.scheduledDate, x: form.description || form.maintenanceType, c: parseFloat(form.estimatedCost) || 0 });
       setShowCreate(false);
       setForm({ assetId: '', maintenanceType: '', scheduledDate: today(), description: '', estimatedCost: '' });
       load();
@@ -350,7 +365,7 @@ function MaintenanceTab({ tenantId }: { tenantId: string }) {
 
   const markComplete = async (rec: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!){completeMaintenance(maintenanceId:$id){ok error}}`, { id: rec.id });
+      await act(`mutation($id:UUID!,$d:Date!){completeMaintenance(maintenanceId:$id,completedDate:$d)}`, { id: rec.id, d: today() });
       setSelected(null);
       load();
     } catch (e: any) { Alert.alert('Error', e.message); }

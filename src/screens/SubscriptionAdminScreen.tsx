@@ -78,15 +78,15 @@ const M_UPDATE_ADDON = (addonId: string, fields: Record<string, any>) => {
 };
 
 const M_CREATE_PLAN = `
-  mutation($name:String!,$description:String,$basePrice:Decimal!,$maxUsers:Int,$maxBranches:Int,$maxWarehouses:Int,$trialDays:Int,$billingCycle:String) {
-    createSubscriptionPlan(name:$name,description:$description,basePrice:$basePrice,maxUsers:$maxUsers,maxBranches:$maxBranches,maxWarehouses:$maxWarehouses,trialDays:$trialDays,billingCycle:$billingCycle) {
+  mutation($name:String!,$code:String!,$description:String,$basePrice:Decimal!,$maxUsers:Int,$maxBranches:Int,$maxWarehouses:Int,$trialDays:Int,$billingCycle:String) {
+    createSubscriptionPlan(name:$name,code:$code,description:$description,basePrice:$basePrice,maxUsers:$maxUsers,maxBranches:$maxBranches,maxWarehouses:$maxWarehouses,trialDays:$trialDays,billingCycle:$billingCycle) {
       ok error plan { id name }
     }
   }
 `;
 
 const M_CREATE_MODULE = `
-  mutation($name:String!,$code:String!,$monthlyPrice:Decimal!,$yearlyPrice:Decimal,$category:String) {
+  mutation($name:String!,$code:String!,$monthlyPrice:Decimal!,$yearlyPrice:Decimal!,$category:String) {
     createModule(name:$name,code:$code,monthlyPrice:$monthlyPrice,yearlyPrice:$yearlyPrice,category:$category) {
       ok error module { id name }
     }
@@ -94,9 +94,9 @@ const M_CREATE_MODULE = `
 `;
 
 const M_CREATE_ADDON = `
-  mutation($name:String!,$code:String!,$monthlyPrice:Decimal!,$yearlyPrice:Decimal,$unitsIncluded:Int,$metricKey:String) {
+  mutation($name:String!,$code:String!,$monthlyPrice:Decimal!,$yearlyPrice:Decimal!,$unitsIncluded:Int!,$metricKey:String!) {
     createAddonPack(name:$name,code:$code,monthlyPrice:$monthlyPrice,yearlyPrice:$yearlyPrice,unitsIncluded:$unitsIncluded,metricKey:$metricKey) {
-      ok error addon { id name }
+      ok error addonPack { id name }
     }
   }
 `;
@@ -357,6 +357,7 @@ function PlansTab({ plans, reload }: { plans: Plan[]; reload: () => void }) {
     try {
       const res = await gql<any>(M_CREATE_PLAN, {
         name: vals.name,
+        code: vals.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40),
         description: vals.description || '',
         basePrice: toNum(vals.basePrice),
         maxUsers: Number(vals.maxUsers) || 5,
@@ -892,7 +893,7 @@ const s = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8,
     backgroundColor: NAVY, borderRadius: 8,
   },
-  seedTxt: { color: GOLD, fontSize: 13, fontWeight: '700' },
+  seedTxt: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 
   tabBar: {
     flexDirection: 'row', backgroundColor: '#fff',
@@ -917,7 +918,7 @@ const t = StyleSheet.create({
     backgroundColor: NAVY, borderRadius: 8, paddingVertical: 10,
     alignItems: 'center', marginBottom: 12,
   },
-  addBtnTxt: { color: GOLD, fontWeight: '700', fontSize: 14 },
+  addBtnTxt: { color: '#FFFFFF', fontWeight: '700', fontSize: 14 },
 
   sectionHdr: {
     fontSize: 11, fontWeight: '700', color: '#94A3B8',

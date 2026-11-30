@@ -1,3 +1,4 @@
+import PickField from '../components/PickField';
 import { getCurrency, getLabels, cur, currencyChoices } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -6,7 +7,7 @@ import {
   View, Text, ScrollView, ActivityIndicator, StyleSheet,
   TouchableOpacity, Alert, TextInput,
 } from 'react-native';
-import { gql } from '../api/graphql';
+import { gql, act } from '../api/graphql';
 import { useAuth } from '../store/AuthContext';
 import { useRole } from '../store/RoleContext';
 import ModuleTabs from '../components/ModuleTabs';
@@ -72,7 +73,9 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
     if (!form.name) { Alert.alert('Error', 'Company name required'); return; }
     setSaving(true);
     try {
-      await gql<any>(`mutation($t:UUID!,$d:GenericScalar!){updateTenant(tenantId:$t,data:$d){ok error}}`, { t: tenantId, d: form });
+      await act(`mutation($id:UUID!,$i:UpdateTenantInput!){updateTenant(id:$id,input:$i){ok error}}`, { id: tenantId, i: {
+        name: form.name, registrationNumber: form.registrationNumber, taxId: form.taxNumber,
+        address: form.address, phone: form.phone, email: form.email, currency: form.currency } });
       setShowEdit(false); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -94,7 +97,7 @@ function CompanyTab({ tenantId }: { tenantId: string }) {
       <View style={s.card}>
         {[
           ['Registration No.', company?.registrationNumber],
-          [`Tax Number (${getLabels().tax_id})`, company?.taxNumber],
+          [`Tax Number (${getLabels().tax_id})`, company?.taxId],
           ['Address', company?.address],
           ['Phone', company?.phone],
           ['Email', company?.email],
@@ -131,7 +134,11 @@ function UsersTab({ tenantId }: { tenantId: string }) {
   const [loading, setLoading] = useState(true);
   const [showInvite, setShowInvite] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [form, setForm] = useState({ email: '', roles: 'employee' });
+  const [form, setForm] = useState({ email: '', roleId: '' });
+  const [roleList, setRoleList] = useState<{ id: string; name: string }[]>([]);
+  useEffect(() => {
+    if (showInvite) gql<any>(`query($t:UUID!){roles(tenantId:$t){id name}}`, { t: tenantId }).then(d => setRoleList(d?.roles || [])).catch(() => {});
+  }, [showInvite, tenantId]);
 
   const load = useCallback(async () => {
     try {
@@ -146,14 +153,14 @@ function UsersTab({ tenantId }: { tenantId: string }) {
     if (!form.email) { Alert.alert('Error', 'Email required'); return; }
     setSaving(true);
     try {
-      await gql<any>(`mutation($t:UUID!,$e:String!,$r:[String]!){inviteUser(tenantId:$t,email:$e,roles:$r){ok error}}`, { t: tenantId, e: form.email, r: [form.roles] });
-      setShowInvite(false); setForm({ email: '', roles: 'employee' }); load();
+      await act(`mutation($t:UUID!,$e:String!,$r:UUID){inviteUser(tenantId:$t,email:$e,roleId:$r){ok error}}`, { t: tenantId, e: form.email, r: form.roleId || null });
+      setShowInvite(false); setForm({ email: '', roleId: '' }); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
 
   const toggleStatus = async (userId: string) => {
     try {
-      await gql<any>(`mutation($id:UUID!){deactivateUser(userId:$id){ok error}}`, { id: userId });
+      await act(`mutation($id:UUID!){deactivateUser(id:$id){ok}}`, { id: userId });
       load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -183,9 +190,9 @@ function UsersTab({ tenantId }: { tenantId: string }) {
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <StatusBadge status={u.isActive ? 'active' : 'inactive'} />
-                  {isAdmin && (
-                    <TouchableOpacity onPress={() => toggleStatus(u.id)} style={s.toggleBtn}>
-                      <Text style={s.toggleBtnTxt}>{u.isActive ? 'Deactivate' : 'Activate'}</Text>
+                  {isAdmin && u.isActive && (
+                    <TouchableOpacity onPress={() => Alert.alert('Deactivate user', `Stop ${name} from signing in?`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Deactivate', style: 'destructive', onPress: () => toggleStatus(u.id) }])} style={s.toggleBtn}>
+                      <Text style={s.toggleBtnTxt}>Deactivate</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -198,13 +205,7 @@ function UsersTab({ tenantId }: { tenantId: string }) {
 
       <FormModal visible={showInvite} title="Invite User" onClose={() => setShowInvite(false)} onSubmit={invite} submitting={saving} submitLabel="Send Invite">
         <Field label="Email Address" value={form.email} onChangeText={v => setForm(f => ({ ...f, email: v }))} keyboardType="email-address" required placeholder="user@example.com" />
-        <SelectField label="Role" value={form.roles} onChange={v => setForm(f => ({ ...f, roles: v }))} options={[
-          { label: 'Admin', value: 'admin' },
-          { label: 'Accountant', value: 'accountant' },
-          { label: 'Manager', value: 'manager' },
-          { label: 'Employee', value: 'employee' },
-          { label: 'Viewer', value: 'viewer' },
-        ]} />
+        <PickField label="Role" value={form.roleId} items={roleList} onPick={(id: string) => setForm(f => ({ ...f, roleId: id }))} placeholder="No role yet" />
       </FormModal>
     </View>
   );
@@ -276,18 +277,6 @@ function RolesTab({ tenantId }: { tenantId: string }) {
 
 /* ─────────────────────────── IMPORT ─────────────────────────── */
 function ImportTab({ tenantId }: { tenantId: string }) {
-  const [history, setHistory] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    (async () => {
-      try {
-        const d = await gql<any>(`query($t:UUID!){importHistory(tenantId:$t){id dataType status recordsImported createdAt}}`, { t: tenantId });
-        setHistory(d?.importHistory || []);
-      } catch {} finally { setLoading(false); }
-    })();
-  }, [tenantId]);
-
   const IMPORT_TYPES = [
     { label: 'Customers', desc: 'Import customer records from CSV' },
     { label: 'Products', desc: 'Import product catalog from CSV' },
@@ -316,21 +305,6 @@ function ImportTab({ tenantId }: { tenantId: string }) {
         ))}
       </View>
 
-      <Text style={s.sectionTitle}>Recent Imports</Text>
-      <View style={[s.card, { marginBottom: 32 }]}>
-        {loading ? <Loader /> : history.length === 0 ? <Empty msg="No import history" /> : history.map((h, i) => (
-          <View key={h.id} style={[s.row, i < history.length - 1 && s.border]}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.main}>{h.dataType}</Text>
-              <Text style={s.sub}>{h.createdAt?.slice(0, 10)}</Text>
-            </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              {h.recordsImported != null && <Text style={s.sub}>{h.recordsImported} records</Text>}
-              <View style={{ marginTop: 4 }}><StatusBadge status={h.status} /></View>
-            </View>
-          </View>
-        ))}
-      </View>
     </ScrollView>
   );
 }
@@ -369,10 +343,8 @@ function ChartOfAccountsTab({ tenantId }: { tenantId: string }) {
     if (!form.code || !form.name) { Alert.alert('Error', 'Code and name required'); return; }
     setSaving(true);
     try {
-      await gql<any>(
-        `mutation($t:UUID!,$code:String!,$name:String!,$type:String!,$pid:UUID){createAccount(tenantId:$t,code:$code,name:$name,accountType:$type,parentId:$pid){ok error}}`,
-        { t: tenantId, code: form.code, name: form.name, type: form.accountType, pid: form.parentId || undefined }
-      );
+      await act(`mutation($d:GenericScalar!){saveAccount(inputJson:$d)}`,
+        { d: { code: form.code, name: form.name, accountType: form.accountType, parentId: form.parentId || null } });
       setShowCreate(false); setForm({ code: '', name: '', accountType: 'asset', parentId: '' }); load();
     } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
@@ -492,7 +464,7 @@ const s = StyleSheet.create({
   avatar: { width: 38, height: 38, borderRadius: 19, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
   avatarTxt: { fontSize: 15, fontWeight: '700' },
   logoCircle: { width: 80, height: 80, borderRadius: 40, backgroundColor: NAVY, justifyContent: 'center', alignItems: 'center', marginBottom: 12 },
-  logoTxt: { fontSize: 32, fontWeight: '800', color: GOLD },
+  logoTxt: { fontSize: 32, fontWeight: '800', color: '#FFFFFF' },
   companyName: { fontSize: 20, fontWeight: '800', color: NAVY, marginBottom: 2 },
   detailRow: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
   detailLabel: { fontSize: 13, color: '#64748B' },
