@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import StatementsView from './StatementsView';
 import { cur } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
@@ -488,10 +489,10 @@ function JournalsTab({ tenantId }: { tenantId: string }) {
 
       {/* Detail modal */}
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Journal Entry</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -750,10 +751,10 @@ function ExpenseClaimsTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Expense Claim</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -983,10 +984,10 @@ function BankRecTab({ tenantId }: { tenantId: string }) {
       </ScrollView>
 
       <Modal visible={showReconcile} animationType="slide" onRequestClose={() => setShowReconcile(false)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Reconcile — {selectedAccount?.name}</Text>
           <TouchableOpacity onPress={() => setShowReconcile(false)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9', padding: 16 }}>
           <View style={s.card}>
             <Text style={[s.sub, { padding: 4, marginBottom: 8 }]}>Enter the closing balance from your bank statement to reconcile.</Text>

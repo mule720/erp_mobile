@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { useRole } from '../store/RoleContext';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -192,10 +193,10 @@ export default function AICentreScreen({ onNavigate }: { onNavigate?: (key: stri
 
       <Modal visible={!!customer} animationType="slide" onRequestClose={() => setCustomer(null)}>
         <View style={s.modal}>
-          <View style={s.modalHead}>
+          <SafeHeader style={s.modalHead}>
             <Text style={s.modalTitle}>{customer?.name}</Text>
             <TouchableOpacity onPress={() => setCustomer(null)}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity>
-          </View>
+          </SafeHeader>
           <ScrollView contentContainerStyle={{ padding: 16 }}>
             <Text style={s.rowSub}>Owes {money0(customer?.outstanding)} · overdue {money0(customer?.overdue)} · oldest {customer?.oldestDaysOverdue ?? 0} days</Text>
             {(customer?.riskReasons || []).map((r, i) => <Text key={i} style={s.lineTxt}>• {r}</Text>)}
@@ -244,7 +245,7 @@ const s = StyleSheet.create({
   btnGhostTxt: { fontSize: 12, fontWeight: '700', color: COLORS.navy },
   empty: { textAlign: 'center', color: COLORS.subtle, marginTop: 40, paddingHorizontal: 24, lineHeight: 20 },
   modal: { flex: 1, backgroundColor: '#fff' },
-  modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, paddingTop: Platform.OS === 'ios' ? 52 : 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  modalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   modalTitle: { fontSize: 17, fontWeight: '800', color: COLORS.ink, flex: 1 },
   draft: { fontSize: 13, color: COLORS.ink, lineHeight: 20, backgroundColor: COLORS.surfaceMuted, padding: 12, borderRadius: RADIUS.sm, marginTop: 6 },
   hint: { fontSize: 11, color: COLORS.subtle, marginTop: 6 },

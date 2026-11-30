@@ -1,3 +1,4 @@
+import SafeHeader from './SafeHeader';
 import { cur } from '../lib/region';
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, TextInput, Modal, ScrollView, ActivityIndicator, StyleSheet, Platform, Alert } from 'react-native';
@@ -72,7 +73,7 @@ export function AddRecipesModal({ visible, onClose, onDone }: { visible: boolean
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={close}>
       <View style={{ flex: 1, backgroundColor: '#fff' }}>
-        <View style={s.head}><Text style={s.title}>Add recipes with AI</Text><TouchableOpacity onPress={close}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity></View>
+        <SafeHeader style={s.head}><Text style={s.title}>Add recipes with AI</Text><TouchableOpacity onPress={close}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity></SafeHeader>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           {!recipes ? (
             <>
@@ -152,7 +153,7 @@ export function MergeMaterialsModal({ visible, onClose, onDone }: { visible: boo
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: '#fff' }}>
-        <View style={s.head}><Text style={s.title}>Merge similar materials</Text><TouchableOpacity onPress={onClose}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity></View>
+        <SafeHeader style={s.head}><Text style={s.title}>Merge similar materials</Text><TouchableOpacity onPress={onClose}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity></SafeHeader>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <Text style={s.p}>If two recipes use the same material under different names, merge them so every recipe uses one and the planner orders it once. Only materials counted in the same unit are offered.</Text>
           {groups === null && <ActivityIndicator style={{ marginTop: 20 }} />}
@@ -180,7 +181,7 @@ export function MergeMaterialsModal({ visible, onClose, onDone }: { visible: boo
 }
 
 const s = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: Platform.OS === 'ios' ? 52 : 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  head: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   title: { flex: 1, fontSize: 17, fontWeight: '800', color: COLORS.ink },
   p: { fontSize: 13, color: COLORS.subtle, lineHeight: 19, marginBottom: 12 },
   input: { borderWidth: 1, borderColor: COLORS.border, borderRadius: 10, padding: 12, fontSize: 14, color: COLORS.ink },

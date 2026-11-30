@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { currencyChoices, getCurrency, getLabels } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -108,10 +109,10 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={s.avatarBig}>
@@ -138,10 +139,10 @@ function CustomersTab({ tenantId }: { tenantId: string }) {
       </Modal>
 
       <Modal visible={showStatement} animationType="slide" onRequestClose={() => setShowStatement(false)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Statement — {selected?.name}</Text>
           <TouchableOpacity onPress={() => setShowStatement(false)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
           {statementLoading ? <Loader /> : !statement ? <Empty msg="No statement available." /> : (
             <ScrollView>
@@ -273,10 +274,10 @@ function LeadsTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>

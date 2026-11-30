@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { currencyChoices, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -135,10 +136,10 @@ function PurchaseOrdersTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.poNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -264,10 +265,10 @@ function SuppliersTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -386,10 +387,10 @@ function ProductsTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.name}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -651,10 +652,10 @@ function GoodsReceiptTab({ tenantId }: { tenantId: string }) {
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => { setSelected(null); setDetail(null); }}>
         <View style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
-          <View style={s.modalHeader}>
+          <SafeHeader style={s.modalHeader}>
             <Text style={s.modalTitle}>{selected?.grnNumber}</Text>
             <TouchableOpacity onPress={() => { setSelected(null); setDetail(null); }}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-          </View>
+          </SafeHeader>
           {detailLoading ? <Loader /> : !detail ? <Empty /> : (
             <ScrollView>
               <View style={[s.card, { marginTop: 12 }]}>

@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { currencyChoices, getCurrency, getLabels } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -328,10 +329,10 @@ function EmployeesTab({ tenantId }: { tenantId: string }) {
 
       {/* Detail modal */}
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Employee Details</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={{ alignItems: 'center', padding: 24, backgroundColor: NAVY }}>
@@ -692,10 +693,10 @@ function PayrollTab({ tenantId, employeeId }: { tenantId: string; employeeId: st
 
       {/* Payslip detail modal */}
       <Modal visible={!!selectedPayslip} animationType="slide" onRequestClose={() => setSelectedPayslip(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Payslip</Text>
           <TouchableOpacity onPress={() => setSelectedPayslip(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selectedPayslip && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={{ alignItems: 'center', backgroundColor: NAVY, padding: 16 }}>
@@ -828,10 +829,10 @@ function TimesheetsTab({ tenantId, employeeId }: { tenantId: string; employeeId:
       </ScrollView>
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>Timesheet Detail</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>

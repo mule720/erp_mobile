@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -154,10 +155,10 @@ function ProjectsTab({ tenantId }: { tenantId: string }) {
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
         {selected && (
           <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-            <View style={s.modalHeader}>
+            <SafeHeader style={s.modalHeader}>
               <TouchableOpacity onPress={() => setSelected(null)}><Ionicons name="arrow-back-outline" size={22} color={NAVY} /></TouchableOpacity>
               <Text style={s.modalTitle}>{selected.projectCode} — {selected.name}</Text>
-            </View>
+            </SafeHeader>
             <ScrollView contentContainerStyle={{ padding: 16 }}>
               <DetailRow label="Status">
                 <View style={[s.statusBadge, { backgroundColor: (STATUS_COLOR[selected.status] || '#64748B') + '22' }]}>
@@ -277,10 +278,10 @@ function TicketsTab({ tenantId }: { tenantId: string }) {
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
         {selected && (
           <View style={{ flex: 1, backgroundColor: '#F8FAFC' }}>
-            <View style={s.modalHeader}>
+            <SafeHeader style={s.modalHeader}>
               <TouchableOpacity onPress={() => setSelected(null)}><Ionicons name="arrow-back-outline" size={22} color={NAVY} /></TouchableOpacity>
               <Text style={s.modalTitle}>{selected.ticketNumber}</Text>
-            </View>
+            </SafeHeader>
             <ScrollView contentContainerStyle={{ padding: 16 }}>
               <Text style={{ fontSize: 16, fontWeight: '700', color: NAVY, marginBottom: 12 }}>{selected.subject}</Text>
               <DetailRow label="Status">

@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { getCurrency, isZambia, getLabels } from '../lib/region';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
@@ -455,10 +456,10 @@ export default function POSScreen() {
 
       {/* Cart Modal */}
       <Modal visible={showCart} animationType="slide" onRequestClose={() => setShowCart(false)}>
-        <View style={[s.cartHeader, { paddingTop: 16 + insets.top }]}>
+        <SafeHeader style={s.cartHeader}>
           <Text style={s.cartTitle}>Cart</Text>
           <TouchableOpacity onPress={() => setShowCart(false)}><Text style={s.cartClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
           {cart.map((item, i) => (
             <View key={item.product.id} style={[s.cartItem, i > 0 && { marginTop: 8 }]}>
@@ -498,10 +499,10 @@ export default function POSScreen() {
 
       {/* Payment Modal */}
       <Modal visible={showPayment} animationType="slide" onRequestClose={() => setShowPayment(false)}>
-        <View style={[s.cartHeader, { paddingTop: 16 + insets.top }]}>
+        <SafeHeader style={s.cartHeader}>
           <Text style={s.cartTitle}>Payment</Text>
           <TouchableOpacity onPress={() => setShowPayment(false)}><Text style={s.cartClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9', padding: 16 }}>
           <View style={s.payTotal}><Text style={s.payTotalLabel}>Total Due</Text><Text style={s.payTotalAmt}>{fmt(total)}</Text></View>
 
@@ -591,13 +592,13 @@ export default function POSScreen() {
 
       <Modal visible={unknownCode !== null} animationType="slide" onRequestClose={() => setUnknownCode(null)}>
         <View style={{ flex: 1, backgroundColor: '#fff' }}>
-          <View style={s.unkHead}>
+          <SafeHeader style={s.unkHead}>
             <View style={{ flex: 1 }}>
               <Text style={s.unkTitle}>No product has this code yet</Text>
               <Text style={s.unkCode}>{unknownCode}</Text>
             </View>
             <TouchableOpacity onPress={() => setUnknownCode(null)}><Ionicons name="close" size={24} color="#17243B" /></TouchableOpacity>
-          </View>
+          </SafeHeader>
           <Text style={s.unkHelp}>Pick the product it is. Choose "Add and remember" and the next scan of this pack finds it at once.</Text>
           <TextInput style={[s.searchInput, { margin: 12 }]} value={pickText} onChangeText={setPickText} placeholder="Type part of the product name" placeholderTextColor="#94A3B8" />
           <ScrollView keyboardShouldPersistTaps="handled">
@@ -623,7 +624,7 @@ export default function POSScreen() {
 }
 
 const s = StyleSheet.create({
-  unkHead: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: Platform.OS === 'ios' ? 52 : 20, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
+  unkHead: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: '#E2E8F0' },
   unkTitle: { fontSize: 16, fontWeight: '800', color: '#17243B' },
   unkCode: { fontSize: 13, color: '#64748B', marginTop: 2 },
   unkHelp: { fontSize: 13, color: '#334155', padding: 14, paddingBottom: 0, lineHeight: 19 },

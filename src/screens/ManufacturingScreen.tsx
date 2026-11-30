@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -160,7 +161,7 @@ function Recipes({ items, onRefresh }: { items: RecipeItem[]; onRefresh: () => P
 
       <Modal visible={!!open} animationType="slide" onRequestClose={() => setOpen(null)}>
         <View style={{ flex: 1, backgroundColor: '#fff' }}>
-          <View style={s.modalHead}><Text style={[s.h, { flex: 1, marginBottom: 0 }]}>{open?.name}</Text><TouchableOpacity onPress={() => setOpen(null)}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity></View>
+          <SafeHeader style={s.modalHead}><Text style={[s.h, { flex: 1, marginBottom: 0 }]}>{open?.name}</Text><TouchableOpacity onPress={() => setOpen(null)}><Ionicons name="close" size={24} color={COLORS.ink} /></TouchableOpacity></SafeHeader>
           <ScrollView contentContainerStyle={{ padding: 16 }}>
             {!bom ? <ActivityIndicator style={{ marginTop: 20 }} /> : (
               <>
@@ -296,7 +297,7 @@ const s = StyleSheet.create({
   item: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', borderRadius: RADIUS.md, padding: 12, marginBottom: 8, gap: 8, ...SHADOW.card },
   badge: { fontSize: 11, fontWeight: '800', textTransform: 'capitalize' },
   empty: { textAlign: 'center', color: COLORS.subtle, marginTop: 40 },
-  modalHead: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingTop: Platform.OS === 'ios' ? 52 : 20, borderBottomWidth: 1, borderBottomColor: COLORS.border },
+  modalHead: { flexDirection: 'row', alignItems: 'center', padding: 16, borderBottomWidth: 1, borderBottomColor: COLORS.border },
   toolBtn: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#fff', borderRadius: RADIUS.md, paddingVertical: 10, borderWidth: 1, borderColor: COLORS.border },
   toolTxt: { fontSize: 12, fontWeight: '700', color: COLORS.navy },
   tip: { padding: 10, borderRadius: 10, backgroundColor: COLORS.surfaceMuted, marginTop: 8 },

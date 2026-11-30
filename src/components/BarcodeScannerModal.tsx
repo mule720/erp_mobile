@@ -1,3 +1,4 @@
+import SafeHeader from './SafeHeader';
 import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal, Platform } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -60,13 +61,13 @@ export default function BarcodeScannerModal({ visible, onClose, onScanned }: Pro
           <View style={s.corner} />
         </View>
 
-        <View style={s.header}>
+        <SafeHeader style={s.header}>
           <TouchableOpacity onPress={onClose} style={s.closeBtn} activeOpacity={0.8}>
             <Ionicons name="close" size={22} color="#fff" />
           </TouchableOpacity>
           <Text style={s.title}>Scan Barcode / QR</Text>
           <View style={{ width: 40 }} />
-        </View>
+        </SafeHeader>
 
         <Text style={s.hint}>Point the camera at a product's barcode or QR code</Text>
       </View>
@@ -79,7 +80,7 @@ const s = StyleSheet.create({
   header: {
     position: 'absolute', top: 0, left: 0, right: 0,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'android' ? 40 : 56, paddingHorizontal: 16, paddingBottom: 12,
+    paddingTop: 12, paddingHorizontal: 16, paddingBottom: 12,
   },
   closeBtn: { width: 40, height: 40, borderRadius: RADIUS.pill, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center' },
   title: { color: '#fff', fontSize: 15, fontFamily: FONT.heading },

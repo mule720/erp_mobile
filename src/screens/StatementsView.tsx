@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 // The annual statements on the phone, from the same server figures as the website: income statement, balance sheet and
 // cash flow with only what is present, the line each account goes on, and the Excel file to share or save.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -61,10 +62,10 @@ function LineEditor({ tenantId, account, lines, onDone, onClose }: { tenantId: s
   return (
     <Modal visible animationType="slide" onRequestClose={picking === null ? onClose : () => setPicking(null)}>
       <View style={s.modal}>
-        <View style={s.modalTop}>
+        <SafeHeader style={s.modalTop}>
           <Text style={s.modalTitle} numberOfLines={2}>{picking === null ? `${account.code} ${account.name}` : 'Choose a line'}</Text>
           <TouchableOpacity onPress={picking === null ? onClose : () => setPicking(null)} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close"><Ionicons name="close" size={22} color="#FFFFFF" /></TouchableOpacity>
-        </View>
+        </SafeHeader>
         <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           {picking !== null ? mine.map((l, i) => (
             <View key={l.key}>
@@ -258,7 +259,7 @@ const s = StyleSheet.create({
   accountName: { fontSize: 13.5, color: COLORS.ink, fontFamily: FONT.heading },
   tag: { fontSize: 11, color: COLORS.success, marginTop: 2, fontFamily: FONT.body },
   modal: { flex: 1, backgroundColor: COLORS.background },
-  modalTop: { backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 48, paddingBottom: 14 },
+  modalTop: { backgroundColor: COLORS.primary, flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 14 },
   modalTitle: { flex: 1, color: '#FFFFFF', fontSize: 16, fontFamily: FONT.displaySemibold },
   option: { backgroundColor: COLORS.surface, borderWidth: 1, borderColor: COLORS.border, borderRadius: RADIUS.md, padding: 12 },
   optionText: { fontSize: 14, color: COLORS.ink, fontFamily: FONT.body },

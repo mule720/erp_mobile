@@ -1,3 +1,4 @@
+import SafeHeader from './SafeHeader';
 import React from 'react';
 import {
   Modal, View, Text, TouchableOpacity, ScrollView,
@@ -23,7 +24,7 @@ export default function FormModal({
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={s.header}>
+        <SafeHeader style={s.header}>
           <TouchableOpacity onPress={onClose} style={s.closeBtn}>
             <Text style={s.closeText}>✕</Text>
           </TouchableOpacity>
@@ -31,7 +32,7 @@ export default function FormModal({
           <TouchableOpacity onPress={onSubmit} disabled={submitting} style={[s.saveBtn, submitting && { opacity: 0.5 }]}>
             <Text style={s.saveText}>{submitting ? '…' : submitLabel}</Text>
           </TouchableOpacity>
-        </View>
+        </SafeHeader>
         <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }} keyboardShouldPersistTaps="handled">
           <View style={{ padding: 16 }}>
             {children}

@@ -1,3 +1,4 @@
+import SafeHeader from '../components/SafeHeader';
 import { currencyChoices, getCurrency } from '../lib/region';
 import { useAllowedTabs } from '../lib/screenTabs';
 import React, { useEffect, useState, useCallback } from 'react';
@@ -178,10 +179,10 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
 
       {/* Detail Modal */}
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.invoiceNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -317,10 +318,10 @@ function SalesOrdersTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.orderNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
@@ -431,10 +432,10 @@ function QuotationsTab({ tenantId }: { tenantId: string }) {
       <FAB onPress={() => setShowCreate(true)} />
 
       <Modal visible={!!selected} animationType="slide" onRequestClose={() => setSelected(null)}>
-        <View style={s.modalHeader}>
+        <SafeHeader style={s.modalHeader}>
           <Text style={s.modalTitle}>{selected?.quoteNumber}</Text>
           <TouchableOpacity onPress={() => setSelected(null)}><Text style={s.modalClose}>✕</Text></TouchableOpacity>
-        </View>
+        </SafeHeader>
         {selected && (
           <ScrollView style={{ flex: 1, backgroundColor: '#F1F5F9' }}>
             <View style={[s.card, { marginTop: 12 }]}>
