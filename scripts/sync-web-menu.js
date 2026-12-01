@@ -5,6 +5,7 @@ const path = require('path');
 
 const web = path.resolve(process.argv[2] || '../erp_frontend');
 const source = fs.readFileSync(path.join(web, 'src/components/navigation/Sidebar.tsx'), 'utf8');
+const moduleAccess = fs.readFileSync(path.join(web, 'src/lib/moduleAccess.ts'), 'utf8');
 
 /** The array literal that starts at the first "[" after `marker`, found by matching brackets outside strings. */
 function arrayAfter(marker, searchFrom = 0) {
@@ -26,7 +27,7 @@ function arrayAfter(marker, searchFrom = 0) {
 
 function evaluate(text) {
   // the shared lists of module codes declared above the menu
-  const lists = (source.match(/^const [A-Z_]+ = \[[^\]]*\];/gm) || []).join('\n');
+  const lists = ((source + '\n' + moduleAccess).match(/^(?:export )?const [A-Z_]+ = \[[^\]]*\];/gm) || []).map((l) => l.replace(/^export /, '')).join('\n');
   const noIcons = text.replace(/icon:\s*<[^>]*\/>\s*,/g, '').replace(/\/\/[^\n"']*$/gm, '');
   return new Function(`${lists}\nreturn ${noIcons};`)();
 }

@@ -20,15 +20,17 @@ const menus = load(path.join(__dirname, '../src/lib/webMenu.ts'));
 
 // The website's filter, taken from the component itself.
 const side = fs.readFileSync(path.join(web, 'src/components/navigation/Sidebar.tsx'), 'utf8');
+const moduleAccess = fs.readFileSync(path.join(web, 'src/lib/moduleAccess.ts'), 'utf8');
 const start = side.indexOf('const visibleItems = useMemo(() => {') + 'const visibleItems = useMemo(() => {'.length;
-const end = side.indexOf('}, [activeModules, branchModuleCodes', start);
+const end = side.indexOf('}, [modulesReady, effectiveModules', start);
 const body = side.slice(start, end)
   .replace(/icon:\s*<[^>]*\/>\s*,/g, '')
   .replace(/\} as NavItem/g, '}')
   .replace(/ as NavItem\]/g, ']');
 const webFilter = new Function('navItems', 'UserCircle', 'Shield', 'a', 'isZambia', js(`function run(){
-  ${(side.match(/^const [A-Z_]+ = \[[^\]]*\];/gm) || []).join(' ')}
+  ${((side + '\n' + moduleAccess).match(/^(?:export )?const [A-Z_]+ = \[[^\]]*\];/gm) || []).map((l) => l.replace(/^export /, '')).join(' ')}
   const { activeModules, branchModuleCodes, isStaff, isAdmin, isAccountant, isHRAdmin, isPayrollManager, isSelfServiceOnly, canManageOwnBilling, hasPermission } = a;
+  const effectiveModules = [...activeModules, ...branchModuleCodes];
   ${body}
 }`) + '\nreturn run();');
 

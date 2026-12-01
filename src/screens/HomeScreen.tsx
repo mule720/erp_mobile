@@ -85,7 +85,9 @@ export default function HomeScreen({ onNavigate }: Props) {
   const payroll = data?.payrollDashboard;
   const _acc = data?.accountingDashboard;
   const accounting = typeof _acc === 'string' ? (() => { try { return JSON.parse(_acc); } catch { return null; } })() : _acc;
-  const activities = data?.recentActivities || [];
+  // each kind of activity belongs to a part of the app; show only the ones this business has and this person may open
+  const ACTIVITY_NEEDS: Record<string, string> = { invoice: 'sales', payment: 'finance', purchase: 'purchasing', payroll: 'people', expense: 'finance', journal_entry: 'finance' };
+  const activities = (data?.recentActivities || []).filter((a: any) => canOpen(ACTIVITY_NEEDS[a.activityType] || 'finance'));
 
   // figures and shortcuts only for the parts this business has and this person may open
   const statCards = [
@@ -150,7 +152,7 @@ export default function HomeScreen({ onNavigate }: Props) {
       </View>
 
       {/* ── AI summary: a few plain sentences; the full picture is in the AI Centre ── */}
-      {aiSummary && aiSummary.headlines.length > 0 && (
+      {canOpen('finance') && aiSummary && aiSummary.headlines.length > 0 && (
         <TouchableOpacity style={s.aiCard} activeOpacity={0.85} onPress={() => onNavigate?.('ai_centre')}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
             <Ionicons name="bulb-outline" size={15} color={COLORS.amber} />
@@ -244,7 +246,7 @@ export default function HomeScreen({ onNavigate }: Props) {
       </View>
 
       {/* ── Payroll snapshot ── */}
-      {!loading && payroll && (
+      {!loading && payroll && canOpen('people') && (
         <View style={s.section}>
           <View style={s.sectionHeader}>
             <Ionicons name="clipboard-outline" size={16} color={NAVY} style={s.sectionIcon} />

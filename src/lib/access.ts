@@ -43,7 +43,7 @@ export function visibleMenu(menu: MenuItem[], platform: MenuItem, a: Access): Me
       ...item,
       children: item.children.filter((c) => {
         if (c.href === '/tax/smart-invoice' && !isZambia()) return false;   // the Zambian tax office's e-invoicing
-        if (c.codes?.length && effective.length > 0 && !c.codes.some((code) => has.has(code))) return false;
+        if (c.codes?.length && !c.codes.some((code) => has.has(code))) return false;
         if (c.label === 'Billing') return a.isAdmin || a.canManageOwnBilling;
         if (c.adminOnly) return a.isAdmin;
         if (a.isAdmin) return true;
@@ -58,9 +58,9 @@ export function visibleMenu(menu: MenuItem[], platform: MenuItem, a: Access): Me
   };
 
   // Until the subscription is known show only what every business has, so nothing appears and then vanishes.
+  // With no modules at all, or none known yet, only what every business has is shown: never everything.
   const base = (!a.ready ? menu.filter((i) => !i.codes?.length)
-    : effective.length === 0 ? menu
-      : menu.filter((i) => !i.codes?.length || i.codes.some((c) => has.has(c))))
+    : menu.filter((i) => !i.codes?.length || i.codes.some((c) => has.has(c))))
     .map(children)
     .filter((i) => !i.children || i.children.length > 0);
 
