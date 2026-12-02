@@ -53,7 +53,7 @@ export default function LoginScreen({ navigation }: any) {
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
-      Alert.alert('Required', 'Please enter your email and password.');
+      Alert.alert('Required', 'Please enter your email, phone number or username, and your password.');
       return;
     }
     setLoading(true);
@@ -119,16 +119,16 @@ export default function LoginScreen({ navigation }: any) {
 
           <View style={s.card}>
             {!!viaLekisa && <Text style={s.lekisaNote}>Sign in with your Lekisa seller account. Your shop opens here with its till and products.</Text>}
-            <Text style={s.label}>{viaLekisa ? 'Lekisa email' : 'Email'}</Text>
+            <Text style={s.label}>{viaLekisa ? 'Lekisa email' : 'Email, phone or username'}</Text>
             <TextInput
               style={[s.input, focused === 'email' && s.inputFocused]}
               value={email}
               onChangeText={setEmail}
               onFocus={() => setFocused('email')}
               onBlur={() => setFocused(null)}
-              placeholder="you@company.com"
+              placeholder={viaLekisa ? 'you@company.com' : 'Email, phone number or username'}
               placeholderTextColor={COLORS.faint}
-              keyboardType="email-address"
+              keyboardType={viaLekisa ? 'email-address' : 'default'}
               autoCapitalize="none"
               autoCorrect={false}
               // these tell Google and iPhone password filling which box is which
