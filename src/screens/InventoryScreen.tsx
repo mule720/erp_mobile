@@ -245,26 +245,28 @@ function CategoriesTab({ tenantId }: { tenantId: string }) {
 
   const load = useCallback(async () => {
     try {
-      const d = await gql<any>(`{ supplyChainProducts }`);
-      const prods = parseList(d?.supplyChainProducts);
-      setProducts(prods);
-      const catNames = Array.from(new Set<string>(prods.map((p: any) => p.category).filter(Boolean)));
-      setCats(catNames.map(name => ({
-        id: name, name,
-        description: '',
-        productCount: prods.filter((p: any) => p.category === name).length,
-      })));
+      // Real categories, as on the website: they exist even before any product uses them.
+      const [c, d] = await Promise.all([
+        gql<any>(`query($t:UUID!){ supplyChainCategories(tenantId:$t) }`, { t: tenantId }),
+        gql<any>(`{ supplyChainProducts }`),
+      ]);
+      setProducts(parseList(d?.supplyChainProducts));
+      setCats(parseList(c?.supplyChainCategories));
     } catch { } finally { setLoading(false); }
   }, [tenantId]);
 
   useEffect(() => { load(); }, [load]);
 
   const create = async () => {
-    if (!form.name) { Alert.alert('Error', 'Name required'); return; }
-    // Categories are stored as strings on products; create a dummy product to seed the category
-    Alert.alert('Info', `Category "${form.name}" will appear once a product is assigned to it.`);
-    setShowCreate(false);
-    setForm({ name: '', description: '' });
+    if (!form.name.trim()) { Alert.alert('Error', 'Name required'); return; }
+    setSaving(true);
+    try {
+      await act(`mutation($t:UUID!,$i:GenericScalar!){ saveSupplyChainCategory(tenantId:$t,inputJson:$i) }`,
+        { t: tenantId, i: { name: form.name.trim(), description: form.description.trim() } });
+      setShowCreate(false);
+      setForm({ name: '', description: '' });
+      load();
+    } catch (e: any) { Alert.alert('Error', e.message); } finally { setSaving(false); }
   };
 
   const catProducts = selected ? products.filter((p: any) => p.category === selected.name) : [];

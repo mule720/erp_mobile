@@ -63,7 +63,7 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
   const load = useCallback(async () => {
     try {
       const [iData, sData, cData] = await Promise.all([
-        gql<any>(`query($t:UUID!){salesInvoices(tenantId:$t,limit:100){id invoiceNumber customerName invoiceDate dueDate status totalAmount currency}}`, { t: tenantId }),
+        gql<any>(`query($t:UUID!){salesInvoices(tenantId:$t,limit:100){id invoiceNumber customerName invoiceDate dueDate status totalAmount currency postedAt}}`, { t: tenantId }),
         gql<any>(`query($t:UUID!){invoiceStatusSummary(tenantId:$t){draft paid overdue total}}`, { t: tenantId }),
         gql<any>(`query($t:UUID!){customers(tenantId:$t,limit:200){id name}}`, { t: tenantId }),
       ]);
@@ -108,7 +108,11 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
 
   const postInvoice = async (inv: any) => {
     try {
-      await gql<any>(`mutation($id:UUID!){postSalesInvoice(invoiceId:$id,paymentMode:"cash"){ok error}}`, { id: inv.id });
+      // As on the website: posting books the sale as owed by the customer. Money is recorded with Record Payment.
+      const d = await gql<any>(`mutation($id:UUID!){postSalesInvoice(invoiceId:$id){ok error approvalPending}}`, { id: inv.id });
+      const res = d?.postSalesInvoice;
+      if (res?.approvalPending) Alert.alert('Waiting for approval', 'This invoice will post once it has been approved.');
+      else if (!res?.ok) throw new Error(res?.error || 'The invoice could not be posted.');
       setSelected(null); load();
     } catch (e: any) { Alert.alert('Error', e.message); }
   };
@@ -196,8 +200,10 @@ function InvoicesTab({ tenantId }: { tenantId: string }) {
             </View>
             <View style={s.actionRow}>
               {selected.status === 'draft' && <ActionBtn label="Send" color="#1565C0" onPress={() => sendInvoice(selected)} />}
-              {selected.status === 'draft' && <ActionBtn label="Post" onPress={() => postInvoice(selected)} />}
-              {['sent', 'overdue'].includes(selected.status) && (
+              {/* Send only marks the invoice, so a sent one can still need posting. */}
+              {!selected.postedAt && ['draft', 'sent'].includes(selected.status) && <ActionBtn label="Post" onPress={() => postInvoice(selected)} />}
+              {/* The server takes money only against a posted invoice. */}
+              {!!selected.postedAt && ['sent', 'overdue'].includes(selected.status) && (
                 <ActionBtn label="Record Payment" color="#16A34A" onPress={() => setShowPayment(true)} />
               )}
             </View>
